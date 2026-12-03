@@ -147,3 +147,22 @@ Setiap tahap: kartu peran + crate + perintah CLI + tes dengan data asli + RunRec
 - Aturan denda per wilayah (1%/bulan maks 24 bulan vs batas 10%).
 - Kode toko Nganro Mart Tanete; penjelasan selisih Barru.
 - Host server web (tahap 7).
+
+## 12. Sumber yang dipakai ulang per agen (riset 4 Des 2026)
+Keputusan Tax.Core: agen/skill dari luar diperlakukan sebagai **bahan referensi, bukan dipasang utuh**. Koleksi publik (mis. VoltAgent, MIT) menyatakan isinya tidak diaudit, dan runtime contract Seeds menetapkan isi luar sebagai bukti, bukan wewenang. Polanya disalin ke kartu peran setelah ditinjau. Skill bawaan sesi dan crate Rust yang teruji dipakai langsung.
+
+| Agen | Dipakai langsung | Referensi pola (ditinjau dulu) |
+|---|---|---|
+| Pilar (Tax.Core) | superpowers: writing-plans, executing-plans | VoltAgent `multi-agent-coordinator`, `agent-organizer` |
+| Speleo (Tax.Audit) | subagent konteks baru (tanpa melihat proses) | VoltAgent `compliance-auditor` |
+| Kalsit (Tax.QA) | skill `data:validate-data`, `superpowers:verification-before-completion` | VoltAgent `qa-expert` |
+| Tetes (Tax.Monitor) | tugas terjadwal sesi (scheduled tasks), `productivity:task-management` | VoltAgent `project-manager` |
+| Ponor (Tax.SPK) | skill `xlsx`; crate `calamine` | — |
+| Stalagmit (Tax.Data) | crate `rusqlite`, `calamine`, `rust_xlsxwriter` | VoltAgent `sql-pro`, `rust-engineer` (untuk pembangunan) |
+| Prasasti (Tax.Surat) | skill `docx`; crate `docx-template` (MIT) atau `docxide-template` (MIT) — dipilih saat tahap 4 lewat uji pada template asli | — |
+| Titian (Tax.Bapenda) | pencarian web + JDIH daerah | VoltAgent `legal-advisor`, `research-analyst` |
+| Mata Air (Tax.Bayar) | skill `pdf` (baca nota) | — (logika tarif/denda dibangun sendiri) |
+| Muara (Tax.Tagih) | skill `small-business:invoice-chase`, `xlsx`, `docx` | — |
+| Leang (Tax.Arsip) | skill `google-workspace` + konektor Google Drive | — |
+
+Tidak ditemukan aplikasi open-source khusus pajak reklame daerah; aturan tarif, denda, dan format surat per kabupaten tetap dibangun sendiri dari dokumen asli.
