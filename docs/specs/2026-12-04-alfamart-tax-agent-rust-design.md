@@ -36,29 +36,33 @@ Dasar riset:
 - Survei praktisi (KPMG 2023, Deloitte) — bukan jurnal: banyak fungsi pajak memakai model co-sourcing; unit ini berperan sebagai penyedia luar bagi Alfamart.
 Batas bukti: tidak ada jurnal yang membuktikan satu bagan "terbaik" untuk vendor pajak reklame; yang diambil adalah prinsipnya.
 
-Nomenklatur jabatan (nama legal vendor tidak dipakai di struktur):
+Nomenklatur jabatan (nama legal vendor tidak dipakai di struktur). Sasaran jangka panjang dari pemilik: menguasai urusan pajak reklame di Indonesia Timur; Alfamart klien pertama.
 
-| Tingkat | Jabatan | Pemegang | Lini (IIA) |
-|---|---|---|---|
-| Induk | Pimpinan Air Karst | Anda (pemilik) | badan pengatur, persetujuan akhir |
-| Divisi | CDO — Divisi Pekerja Digital Air Karst | wadah semua agen AI Air Karst | — |
-| Unit | Kepala Unit Pajak Reklame | Tax.Core | manajemen |
-| Unit | Auditor Internal | Tax.Audit | lini 3, melapor langsung ke Pimpinan |
-| Seksi Risiko & Kepatuhan | Analis Mutu Pajak | Tax.QA | lini 2 |
-| | Pengendali Jadwal & Jatuh Tempo | Tax.Monitor | lini 2 |
-| Seksi Penerimaan & Data | Staf Penerimaan SPK | Tax.SPK | lini 1 |
-| | Staf Data Objek Pajak | Tax.Data | lini 1 |
-| Seksi Pengurusan | Staf Administrasi Permohonan | Tax.Surat | lini 1 |
-| | Staf Hubungan Bapenda | Tax.Bapenda | lini 1 |
-| Seksi Keuangan Pajak | Staf Pembayaran & Ketetapan | Tax.Bayar | lini 1 |
-| | Staf Penagihan Klien | Tax.Tagih | lini 1 |
-| Seksi Arsip | Staf Arsip & Dokumen | Tax.Arsip | lini 1 |
+| Tingkat | Jabatan | Nama sandi | Kode agen | Lini (IIA) |
+|---|---|---|---|---|
+| Induk | Pimpinan Air Karst | — | Anda | badan pengatur, persetujuan akhir |
+| Divisi | CDO — Divisi Pekerja Digital Air Karst | — | — | — |
+| Unit | Unit Pajak Reklame Indonesia Timur | **Karst Timur** | — | — |
+| Unit | Kepala Unit | **Pilar** | Tax.Core | manajemen |
+| Unit | Auditor Internal | **Speleo** | Tax.Audit | lini 3, melapor langsung ke Pimpinan |
+| Risiko & Kepatuhan | Analis Mutu Pajak | **Kalsit** | Tax.QA | lini 2 |
+| | Pengendali Jadwal & Jatuh Tempo | **Tetes** | Tax.Monitor | lini 2 |
+| Penerimaan & Data | Staf Penerimaan SPK | **Ponor** | Tax.SPK | lini 1 |
+| | Staf Data Objek Pajak | **Stalagmit** | Tax.Data | lini 1 |
+| Pengurusan | Staf Administrasi Permohonan | **Prasasti** | Tax.Surat | lini 1 |
+| | Staf Hubungan Bapenda | **Titian** | Tax.Bapenda | lini 1 |
+| Keuangan Pajak | Staf Pembayaran & Ketetapan | **Mata Air** | Tax.Bayar | lini 1 |
+| | Staf Penagihan Klien | **Muara** | Tax.Tagih | lini 1 |
+| Arsip | Staf Arsip & Dokumen | **Leang** | Tax.Arsip | lini 1 |
+
+Arti nama sandi (tema karst, sesuai Air Karst): Pilar = tiang yang terbentuk saat stalaktit bertemu stalagmit, penyatu semua bagian; Speleo = penjelajah gua yang memeriksa dengan mata sendiri; Kalsit = kristal bening, tak ada yang tersembunyi; Tetes = tetesan air gua yang menghitung waktu; Ponor = lubang masuk air ke sistem karst, pintu masuk SPK; Stalagmit = tumbuh lapis demi lapis dari endapan, seperti data; Prasasti = tulisan resmi yang tahan zaman; Titian = jembatan alam karst, penghubung ke Bapenda; Mata Air = tempat aliran keluar, pembayaran; Muara = tempat semua aliran berkumpul, penagihan; Leang = gua (bahasa Makassar/Bugis), penyimpan jejak seperti Leang-Leang di Maros.
+Kode agen `Tax.*` tetap dipakai di program; nama sandi adalah nama tampilan.
 
 Bagan:
 ```
 Pimpinan Air Karst (Anda)
 └── CDO — Divisi Pekerja Digital Air Karst
-    └── Unit Pajak Reklame Alfamart
+    └── Unit Pajak Reklame Indonesia Timur — Karst Timur (klien pertama: Alfamart)
         ├── Auditor Internal (Tax.Audit) ······ melapor langsung ke Pimpinan
         └── Kepala Unit (Tax.Core)
             ├── Seksi Risiko & Kepatuhan: Analis Mutu (QA), Pengendali Jadwal (Monitor)
@@ -100,8 +104,9 @@ atax-web       (tahap akhir) server web di atas crate yang sama
 Setiap perintah `atax` menghasilkan **RunRecord**: run id, waktu WITA, agen utama/pendukung, input (file + sha256), hasil yang diharapkan vs teramati, verdict per cek, dan satu langkah berikutnya. Disimpan di tabel `run` dan dicetak sebagai ringkasan Bahasa Indonesia (+ `--json`).
 
 ## 6. Model data inti (tahap 1)
-- `wilayah(kode, nama, aturan_tarif_id, aturan_denda_id)`
-- `toko(kode, nama, wilayah, alamat, status: aktif|tutup)` — kode tanpa nomor Alfamart: `X-<KAB>-nn`
+- `klien(kode, nama, entitas_legal_vendor)` — Alfamart klien pertama; struktur siap untuk klien lain di Indonesia Timur
+- `wilayah(kode, nama, provinsi, aturan_tarif_id, aturan_denda_id)`
+- `toko(kode, klien, nama, wilayah, alamat, status: aktif|tutup)` — kode tanpa nomor Alfamart: `X-<KAB>-nn`
 - `objek(id = KodeToko-Jenis[-n], toko, jenis PS|SS|BS|BB|RT|NP, panjang_cm, lebar_cm, sisi, ketinggian, ...)`
 - `pengurusan(id, objek, tahun, jenis PJG|PBR|PDH|TTP|TTK|DND, spk_id, periode_awal, periode_akhir, gerbang, status_samping)`
 - `gerbang_log(pengurusan, dari, ke, waktu, bukti_id, disetujui_oleh)` — gerbang hanya naik bila ada bukti
