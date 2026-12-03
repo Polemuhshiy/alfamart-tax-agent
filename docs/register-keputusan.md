@@ -1,0 +1,17 @@
+# Register keputusan (sementara, sebelum tabel `keputusan` di atax.db ada)
+
+Dicatat oleh Head of Tax Operations sesuai Tax.Core. Akan diimpor ke database pada tahap 1.
+
+| ID | Tanggal (WITA) | Keputusan | Alternatif ditolak + countermodel | Verdict | Disetujui oleh |
+|---|---|---|---|---|---|
+| K-001 | 2026-12-04 00:05 | Bangun dengan Rust, pendekatan B (inti + CLI, lalu server web) | Tanpa bangun: angka tak teruji; A: HP tak terjangkau; C: sinkronisasi melanggar satu catatan kanonik. Countermodel: server butuh host → tahap 7 BLOCKED | CONDITIONAL | Managing Partner |
+| K-002 | 2026-12-04 00:13 | Struktur: Air Karst → CDO → praktik pajak reklame; nama legal vendor hanya di dokumen legal | Struktur atas nama vendor: mengikat unit ke satu entitas legal | PASS | Managing Partner |
+| K-003 | 2026-12-04 00:18 | Jabatan dan status memakai istilah internasional (Partner → Associate) | Istilah lokal: sulit diskalakan ke klien lain | PASS | Managing Partner |
+| K-004 | 2026-12-04 00:56 | Nama sandi dihapus; jabatan dipakai sebagai nama, satu skill per jabatan (`atax-<jabatan>`) | Nama sandi: tidak familier bagi pemilik → salah panggil agen | PASS | Managing Partner |
+| K-005 | 2026-12-04 00:56 | Agen/skill luar (VoltAgent dll.) hanya referensi, tidak dipasang utuh | Pasang utuh: isinya tidak diaudit, bertentangan dengan runtime contract | PASS | Head of Tax Operations |
+| K-006 | 2026-12-04 00:19 | Desain dan rencana tahap 1 disetujui ("kita jalan dan bangun tiap agent") | — | PASS | Managing Partner |
+
+## Pelajaran
+| ID | Dari | Observasi | Usulan aturan | Status |
+|---|---|---|---|---|
+| L-001 | K-004 | Pemilik tidak memakai nama sandi; nama tidak familier menambah beban, bukan nilai | Penamaan agen mengikuti istilah yang dipakai pemilik sehari-hari | Terverifikasi |

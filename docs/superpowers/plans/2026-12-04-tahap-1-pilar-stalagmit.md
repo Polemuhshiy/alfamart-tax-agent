@@ -1,8 +1,8 @@
-# Tahap 1 — Pilar (Tax.Core) + Stalagmit (Tax.Data) Implementation Plan
+# Tahap 1 — Head of Tax Operations (Tax.Core) + Tax Data Analyst (Tax.Data) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Inti Rust `atax` dengan Pilar (tipe bersama, gerbang T0–T9, run record, register keputusan) dan Stalagmit (SQLite, impor base data xlsx, ekspor xlsx), dipakai lewat CLI.
+**Goal:** Inti Rust `atax` dengan Tax.Core (tipe bersama, gerbang T0–T9, run record, register keputusan) dan Tax.Data (SQLite, impor base data xlsx, ekspor xlsx), dipakai lewat CLI.
 
 **Architecture:** Cargo workspace. `atax-core` murni (tanpa I/O). `atax-data` memegang SQLite dan xlsx. `atax-cli` membungkus keduanya jadi biner `atax`. Setiap perintah mencetak RunRecord.
 
@@ -17,7 +17,7 @@
 - Satu file database `atax.db`; xlsx bukan sumber kebenaran setelah impor.
 - Gerbang hanya naik satu langkah dan dari T3 ke atas wajib bukti; ke T6 ke atas wajib `disetujui_oleh` (nama + tanggal).
 - Status: PASS, FAIL, BLOCKED, NOT RUN, CONDITIONAL, N/A (N/A wajib alasan).
-- Kode agen `Tax.Core`, `Tax.Data`; nama tampilan Pilar, Stalagmit.
+- Kode agen `Tax.Core`, `Tax.Data`; nama tampilan = jabatan: Head of Tax Operations, Tax Data Analyst.
 - Tidak ada data kontak/rekening di `tests/fixtures`. Data asli hanya dibaca dari path lokal (env `ATAX_BASE_XLSX`).
 - Teks keluaran untuk pengguna dalam Bahasa Indonesia.
 
@@ -30,7 +30,7 @@
 
 ---
 
-### Task 1: Workspace + tipe dasar Pilar
+### Task 1: Workspace + tipe dasar Tax.Core
 
 **Files:**
 - Create: `Cargo.toml` (workspace: `crates/atax-core`, `crates/atax-data`, `crates/atax-cli`)
@@ -67,7 +67,7 @@ Label gerbang (persis, cocok tidak peka huruf besar/spasi): T0 `SPK diterima`, T
 - [ ] **Step 2:** `cargo test -p atax-core` → FAIL (tipe belum ada).
 - [ ] **Step 3:** Implementasikan tipe di `tipe.rs` dan `gerbang.rs`; normalisasi label: trim, huruf kecil, spasi ganda jadi satu.
 - [ ] **Step 4:** `cargo test -p atax-core` → PASS; `cargo clippy -p atax-core -- -D warnings` bersih.
-- [ ] **Step 5:** Commit `feat(core): tipe dasar Pilar`.
+- [ ] **Step 5:** Commit `feat(core): tipe dasar`.
 
 ### Task 2: Aturan transisi gerbang
 
@@ -136,7 +136,7 @@ Aturan: `dari=None` hanya boleh ke T0. Hanya naik tepat satu. Ke ≥T3 wajib buk
 - [ ] **Step 4:** Tes → PASS.
 - [ ] **Step 5:** Commit `feat(core): run record dan register keputusan`.
 
-### Task 4: Skema SQLite Stalagmit
+### Task 4: Skema SQLite Tax.Data
 
 **Files:**
 - Create: `crates/atax-data/Cargo.toml`, `crates/atax-data/src/lib.rs`, `crates/atax-data/src/skema.rs`, `crates/atax-data/src/simpan.rs`
@@ -165,7 +165,7 @@ Aturan: `dari=None` hanya boleh ke T0. Hanya naik tepat satu. Ke ≥T3 wajib buk
 - [ ] **Step 2:** `cargo test -p atax-data --test skema` → FAIL.
 - [ ] **Step 3:** Implementasi skema dan fungsi; `Verdict` disimpan sebagai teks `Display`.
 - [ ] **Step 4:** Tes → PASS.
-- [ ] **Step 5:** Commit `feat(data): skema SQLite Stalagmit`.
+- [ ] **Step 5:** Commit `feat(data): skema SQLite`.
 
 ### Task 5: Impor base data xlsx
 
@@ -268,17 +268,14 @@ Perilaku:
 - [ ] **Step 4:** `cargo test --workspace` dan `cargo clippy --workspace -- -D warnings` → bersih.
 - [ ] **Step 5:** Commit `feat(cli): biner atax`.
 
-### Task 8: Kartu peran, keputusan pertama, penerimaan tahap 1
+### Task 8: Keputusan pertama, penerimaan tahap 1
 
 **Files:**
-- Create: `alfamart-tax-agent/agents/pilar.md`, `alfamart-tax-agent/agents/stalagmit.md`
-- Modify: `alfamart-tax-agent/SKILL.md` (tabel routing: nama sandi, jabatan, status, kode agen, perintah CLI), `alfamart-tax-agent/agents/README.md`
+- Modify: `roles/atax-head-of-tax-operations/SKILL.md`, `roles/atax-tax-data-analyst/SKILL.md` (perintah CLI yang sudah nyata)
 - Create: `docs/runs/2026-12-04-tahap-1.md` (laporan run)
 
-Format kartu peran mengikuti modul Seeds: `## Peran` (jabatan + status + lini), `## Input`, `## Prosedur` (termasuk perintah `atax` yang boleh dipakai), `## Output dan penerimaan`, `## Serah-terima`. Pilar: memimpin, membagi tugas, mencatat setiap persetujuan dengan `atax core putuskan`, menulis pelajaran setelah hasil terbukti. Stalagmit: satu-satunya agen yang menulis tabel master (`klien`, `wilayah`, `toko`, `objek`, `foto`); hanya lewat `atax data impor`.
-
-- [ ] **Step 1:** Tulis kedua kartu dan perbarui SKILL.md.
+- [ ] **Step 1:** Pastikan perintah di kedua skill jabatan sama persis dengan perintah `atax` yang dibangun.
 - [ ] **Step 2:** Bangun `cargo build --release`; `atax data init`; `atax data impor "/home/claude/surat/Base Data Pajak Reklame Alfamart 2026.xlsx"` → cek: 83 toko, 226 objek, 155 foto, 14 wilayah; catat jumlah siklus yang tersimpan dan yang BLOCKED apa adanya.
 - [ ] **Step 3:** Catat keputusan pertama: `atax core putuskan --judul "Persetujuan desain dan struktur Karst Timur" --disetujui-oleh "Managing Partner" --verdict PASS ...` (START/FINISH/alternatif/countermodel diambil dari spec §4 dan §4a).
 - [ ] **Step 4:** Ekspor `atax data ekspor tahap1.xlsx`, buka dengan LibreOffice headless (`soffice --headless --convert-to csv`) untuk memastikan file tidak rusak.
-- [ ] **Step 5:** Tulis `docs/runs/2026-12-04-tahap-1.md` sesuai run contract (verdict per cek, angka teramati, langkah berikut: Tahap 2 Ponor). Kemas ulang `alfamart-tax-agent.skill`. Commit `docs: penerimaan tahap 1`.
+- [ ] **Step 5:** Tulis `docs/runs/2026-12-04-tahap-1.md` sesuai run contract (verdict per cek, angka teramati, langkah berikut: Tahap 2 Engagement Intake Associate). Kemas ulang paket skill. Commit `docs: penerimaan tahap 1`.

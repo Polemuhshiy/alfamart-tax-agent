@@ -38,39 +38,38 @@ Batas bukti: tidak ada jurnal yang membuktikan satu bagan "terbaik" untuk vendor
 
 Nomenklatur jabatan (nama legal vendor tidak dipakai di struktur). Sasaran jangka panjang dari pemilik: menguasai urusan pajak reklame di Indonesia Timur; Alfamart klien pertama.
 
-| Struktur | Jabatan (title) | Status (rank) | Nama sandi | Kode agen | Lini (IIA) |
+| Struktur | Jabatan (title) | Status (rank) | Skill | Kode agen | Lini (IIA) |
 |---|---|---|---|---|---|
-| Air Karst | Managing Partner | Partner | — (Anda) | — | governing body |
+| Air Karst | Managing Partner | Partner | — | — | governing body |
 | Division | Chief Digital Office (CDO) | — | — | — | — |
-| Practice | Eastern Indonesia Advertising Tax Practice | — | Karst Timur | — | — |
-| Practice | Head of Tax Operations | Director | Pilar | Tax.Core | management |
-| Practice | Head of Internal Audit | Senior Manager | Speleo | Tax.Audit | third line, reports to Managing Partner |
-| Risk & Compliance | Tax Quality Assurance Manager | Manager | Kalsit | Tax.QA | second line |
-| | Compliance Calendar Specialist | Senior Associate | Tetes | Tax.Monitor | second line |
-| Intake & Data | Engagement Intake Associate | Associate | Ponor | Tax.SPK | first line |
-| | Tax Data Analyst | Senior Associate | Stalagmit | Tax.Data | first line |
-| Filing & Authority Relations | Tax Filing Associate | Associate | Prasasti | Tax.Surat | first line |
-| | Tax Authority Liaison Officer | Senior Associate | Titian | Tax.Bapenda | first line |
-| Tax Finance | Tax Payment & Assessment Officer | Senior Associate | Mata Air | Tax.Bayar | first line |
-| | Client Billing Associate | Associate | Muara | Tax.Tagih | first line |
-| Records Management | Records & Document Controller | Associate | Leang | Tax.Arsip | first line |
+| Practice | Eastern Indonesia Advertising Tax Practice | — | — | — | — |
+| Practice | Head of Tax Operations | Director | `atax-head-of-tax-operations` | Tax.Core | management |
+| Practice | Head of Internal Audit | Senior Manager | `atax-head-of-internal-audit` | Tax.Audit | third line, reports to Managing Partner |
+| Risk & Compliance | Tax Quality Assurance Manager | Manager | `atax-tax-quality-assurance-manager` | Tax.QA | second line |
+|  | Compliance Calendar Specialist | Senior Associate | `atax-compliance-calendar-specialist` | Tax.Monitor | second line |
+| Intake & Data | Engagement Intake Associate | Associate | `atax-engagement-intake-associate` | Tax.SPK | first line |
+|  | Tax Data Analyst | Senior Associate | `atax-tax-data-analyst` | Tax.Data | first line |
+| Filing & Authority Relations | Tax Filing Associate | Associate | `atax-tax-filing-associate` | Tax.Surat | first line |
+|  | Tax Authority Liaison Officer | Senior Associate | `atax-tax-authority-liaison-officer` | Tax.Bapenda | first line |
+| Tax Finance | Tax Payment & Assessment Officer | Senior Associate | `atax-tax-payment-assessment-officer` | Tax.Bayar | first line |
+|  | Client Billing Associate | Associate | `atax-client-billing-associate` | Tax.Tagih | first line |
+| Records Management | Records & Document Controller | Associate | `atax-records-document-controller` | Tax.Arsip | first line |
 
 Urutan status mengikuti jenjang firma jasa profesional internasional: Partner → Director → Senior Manager → Manager → Senior Associate → Associate.
-Arti nama sandi (tema karst, sesuai Air Karst): Pilar = tiang yang terbentuk saat stalaktit bertemu stalagmit, penyatu semua bagian; Speleo = penjelajah gua yang memeriksa dengan mata sendiri; Kalsit = kristal bening, tak ada yang tersembunyi; Tetes = tetesan air gua yang menghitung waktu; Ponor = lubang masuk air ke sistem karst, pintu masuk SPK; Stalagmit = tumbuh lapis demi lapis dari endapan, seperti data; Prasasti = tulisan resmi yang tahan zaman; Titian = jembatan alam karst, penghubung ke Bapenda; Mata Air = tempat aliran keluar, pembayaran; Muara = tempat semua aliran berkumpul, penagihan; Leang = gua (bahasa Makassar/Bugis), penyimpan jejak seperti Leang-Leang di Maros.
-Kode agen `Tax.*` tetap dipakai di program; nama sandi adalah nama tampilan.
+Jabatan dipakai sebagai nama (keputusan K-004): setiap jabatan adalah satu skill `atax-<jabatan>`; kode `Tax.*` hanya dipakai di dalam program.
 
 Bagan:
 ```
 Managing Partner — Air Karst (Anda)
 └── Chief Digital Office (CDO)
-    └── Eastern Indonesia Advertising Tax Practice — Karst Timur (first client: Alfamart)
-        ├── Head of Internal Audit — Speleo ········ reports to Managing Partner
-        └── Head of Tax Operations — Pilar
-            ├── Risk & Compliance: Kalsit (QA Manager), Tetes (Compliance Calendar)
-            ├── Intake & Data: Ponor (Engagement Intake), Stalagmit (Tax Data)
-            ├── Filing & Authority Relations: Prasasti (Filing), Titian (Authority Liaison)
-            ├── Tax Finance: Mata Air (Payment & Assessment), Muara (Client Billing)
-            └── Records Management: Leang (Records & Document Controller)
+    └── Eastern Indonesia Advertising Tax Practice (first client: Alfamart)
+        ├── Head of Internal Audit ········ reports to Managing Partner
+        └── Head of Tax Operations
+            ├── Risk & Compliance: Tax Quality Assurance Manager, Compliance Calendar Specialist
+            ├── Intake & Data: Engagement Intake Associate, Tax Data Analyst
+            ├── Filing & Authority Relations: Tax Filing Associate, Tax Authority Liaison Officer
+            ├── Tax Finance: Tax Payment & Assessment Officer, Client Billing Associate
+            └── Records Management: Records & Document Controller
 ```
 Rasio Head of Tax Operations : staf = 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
 
@@ -153,16 +152,16 @@ Keputusan Tax.Core: agen/skill dari luar diperlakukan sebagai **bahan referensi,
 
 | Agen | Dipakai langsung | Referensi pola (ditinjau dulu) |
 |---|---|---|
-| Pilar (Tax.Core) | superpowers: writing-plans, executing-plans | VoltAgent `multi-agent-coordinator`, `agent-organizer` |
-| Speleo (Tax.Audit) | subagent konteks baru (tanpa melihat proses) | VoltAgent `compliance-auditor` |
-| Kalsit (Tax.QA) | skill `data:validate-data`, `superpowers:verification-before-completion` | VoltAgent `qa-expert` |
-| Tetes (Tax.Monitor) | tugas terjadwal sesi (scheduled tasks), `productivity:task-management` | VoltAgent `project-manager` |
-| Ponor (Tax.SPK) | skill `xlsx`; crate `calamine` | — |
-| Stalagmit (Tax.Data) | crate `rusqlite`, `calamine`, `rust_xlsxwriter` | VoltAgent `sql-pro`, `rust-engineer` (untuk pembangunan) |
-| Prasasti (Tax.Surat) | skill `docx`; crate `docx-template` (MIT) atau `docxide-template` (MIT) — dipilih saat tahap 4 lewat uji pada template asli | — |
-| Titian (Tax.Bapenda) | pencarian web + JDIH daerah | VoltAgent `legal-advisor`, `research-analyst` |
-| Mata Air (Tax.Bayar) | skill `pdf` (baca nota) | — (logika tarif/denda dibangun sendiri) |
-| Muara (Tax.Tagih) | skill `small-business:invoice-chase`, `xlsx`, `docx` | — |
-| Leang (Tax.Arsip) | skill `google-workspace` + konektor Google Drive | — |
+| Head of Tax Operations | superpowers: writing-plans, executing-plans | VoltAgent `multi-agent-coordinator`, `agent-organizer` |
+| Head of Internal Audit | subagent konteks baru (tanpa melihat proses) | VoltAgent `compliance-auditor` |
+| Tax Quality Assurance Manager | skill `data:validate-data`, `superpowers:verification-before-completion` | VoltAgent `qa-expert` |
+| Compliance Calendar Specialist | tugas terjadwal sesi (scheduled tasks), `productivity:task-management` | VoltAgent `project-manager` |
+| Engagement Intake Associate | skill `xlsx`; crate `calamine` | — |
+| Tax Data Analyst | crate `rusqlite`, `calamine`, `rust_xlsxwriter` | VoltAgent `sql-pro`, `rust-engineer` (untuk pembangunan) |
+| Tax Filing Associate | skill `docx`; crate `docx-template` (MIT) atau `docxide-template` (MIT) — dipilih saat tahap 4 lewat uji pada template asli | — |
+| Tax Authority Liaison Officer | pencarian web + JDIH daerah | VoltAgent `legal-advisor`, `research-analyst` |
+| Tax Payment & Assessment Officer | skill `pdf` (baca nota) | — (logika tarif/denda dibangun sendiri) |
+| Client Billing Associate | skill `small-business:invoice-chase`, `xlsx`, `docx` | — |
+| Records & Document Controller | skill `google-workspace` + konektor Google Drive | — |
 
 Tidak ditemukan aplikasi open-source khusus pajak reklame daerah; aturan tarif, denda, dan format surat per kabupaten tetap dibangun sendiri dari dokumen asli.

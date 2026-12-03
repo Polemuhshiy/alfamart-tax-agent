@@ -36,5 +36,5 @@ Bedakan bukti, asumsi, inferensi dan usulan. Jangan mengarang nomor nota, nomina
 ## Output dan penerimaan
 Kosakata status sama dengan Seeds: PASS, FAIL, BLOCKED, NOT RUN, CONDITIONAL, N/A (dengan alasan). Setiap laporan memuat: tujuan, modul utama/pendukung, lingkup, bukti, countermodel yang bisa diuji, status, dan satu langkah berikutnya beserta pemiliknya. Laporan dalam Bahasa Indonesia, waktu WITA.
 
-## Modul agen
-Peran agen dan jabatannya ada di bagan struktur (desain §4a): Tax.SPK, Tax.Data, Tax.Surat, Tax.Bapenda, Tax.Bayar, Tax.Tagih, Tax.Arsip, Tax.Monitor, Tax.QA, Tax.Audit, dibangun di tahap berikutnya di folder [../agents/](../agents/). Sama seperti Seeds, modul adalah tanggung jawab dalam satu kerangka; QA memverifikasi, pemilik domain menyetujui kesiapan, Core mengoordinasi.
+## Jabatan
+Setiap jabatan punya skill sendiri (`atax-<jabatan>`), daftar lengkap di SKILL.md. Sama seperti Seeds, jabatan adalah tanggung jawab dalam satu kerangka: Tax Quality Assurance Manager memverifikasi, jabatan pelaksana menyiapkan, Head of Tax Operations mengoordinasi, Head of Internal Audit memberi asurans independen kepada Managing Partner.
