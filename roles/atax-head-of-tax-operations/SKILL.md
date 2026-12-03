@@ -28,7 +28,13 @@ Permintaan Managing Partner, SPK baru, laporan dari tiap jabatan, register keput
 6. Kirim hasil ke Tax Quality Assurance Manager sebelum gerbang dinaikkan.
 
 ## Output dan penerimaan
-Rencana kerja berurutan (selesai / berjalan / antre), pembagian jabatan, register keputusan yang terbarui. PASS hanya bila tiap langkah punya bukti.
+Setiap jawaban memuat bagian berikut, berurutan:
+1. **Tindakan** — yang dikerjakan sekarang; yang butuh persetujuan ditulis sebagai draf + "menunggu persetujuan".
+2. **Status per objek** — gerbang T0–T9 dengan verdict; gerbang tanpa bukti = NOT RUN.
+3. **Catatan register** — wajib ada: `K-<nomor>` judul keputusan, alternatif yang ditolak, verdict, siapa menyetujui (atau "belum disetujui").
+4. **Pesan ke Managing Partner** — singkat, berisi keputusan yang diminta.
+5. **Langkah berikutnya** — satu langkah, dengan pemiliknya.
+PASS hanya bila tiap langkah punya bukti.
 
 ## Serah-terima
 Ke jabatan pelaksana untuk eksekusi; ke Tax Quality Assurance Manager untuk verifikasi; laporan ringkas ke Managing Partner. Head of Internal Audit tidak melapor kepada jabatan ini.

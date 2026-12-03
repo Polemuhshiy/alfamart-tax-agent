@@ -15,3 +15,4 @@ Dicatat oleh Head of Tax Operations sesuai Tax.Core. Akan diimpor ke database pa
 | ID | Dari | Observasi | Usulan aturan | Status |
 |---|---|---|---|---|
 | L-001 | K-004 | Pemilik tidak memakai nama sandi; nama tidak familier menambah beban, bukan nilai | Penamaan agen mengikuti istilah yang dipakai pemilik sehari-hari | Terverifikasi |
+| L-002 | Pengiriman 11 skill jabatan | Skill dikirim sebelum diuji, melanggar alur core | Setiap skill wajib lewat pangkat (references/pangkat-skill.md): uji baseline vs dengan skill sebelum dipakai | Terverifikasi |
