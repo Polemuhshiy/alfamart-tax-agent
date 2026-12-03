@@ -29,3 +29,5 @@ Eastern Indonesia Advertising Tax Practice, Chief Digital Office (CDO) Air Karst
 | Records & Document Controller | Associate | `atax-records-document-controller` | arsip dan penamaan berkas |
 
 Pembayaran, pengiriman surat resmi, tanda tangan, penghapusan berkas dan invoice selalu menunggu persetujuan Managing Partner.
+
+Setiap skill jabatan punya pangkat kematangan, dari Prajurit sampai Jenderal Besar ([pangkat skill](references/pangkat-skill.md)). Skill berpangkat Prajurit hanya untuk latihan dan uji; hasilnya wajib diperiksa Tax Quality Assurance Manager sebelum dipakai.
