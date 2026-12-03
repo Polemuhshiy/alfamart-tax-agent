@@ -38,41 +38,41 @@ Batas bukti: tidak ada jurnal yang membuktikan satu bagan "terbaik" untuk vendor
 
 Nomenklatur jabatan (nama legal vendor tidak dipakai di struktur). Sasaran jangka panjang dari pemilik: menguasai urusan pajak reklame di Indonesia Timur; Alfamart klien pertama.
 
-| Tingkat | Jabatan | Nama sandi | Kode agen | Lini (IIA) |
-|---|---|---|---|---|
-| Induk | Pimpinan Air Karst | — | Anda | badan pengatur, persetujuan akhir |
-| Divisi | CDO — Divisi Pekerja Digital Air Karst | — | — | — |
-| Unit | Unit Pajak Reklame Indonesia Timur | **Karst Timur** | — | — |
-| Unit | Kepala Unit | **Pilar** | Tax.Core | manajemen |
-| Unit | Auditor Internal | **Speleo** | Tax.Audit | lini 3, melapor langsung ke Pimpinan |
-| Risiko & Kepatuhan | Analis Mutu Pajak | **Kalsit** | Tax.QA | lini 2 |
-| | Pengendali Jadwal & Jatuh Tempo | **Tetes** | Tax.Monitor | lini 2 |
-| Penerimaan & Data | Staf Penerimaan SPK | **Ponor** | Tax.SPK | lini 1 |
-| | Staf Data Objek Pajak | **Stalagmit** | Tax.Data | lini 1 |
-| Pengurusan | Staf Administrasi Permohonan | **Prasasti** | Tax.Surat | lini 1 |
-| | Staf Hubungan Bapenda | **Titian** | Tax.Bapenda | lini 1 |
-| Keuangan Pajak | Staf Pembayaran & Ketetapan | **Mata Air** | Tax.Bayar | lini 1 |
-| | Staf Penagihan Klien | **Muara** | Tax.Tagih | lini 1 |
-| Arsip | Staf Arsip & Dokumen | **Leang** | Tax.Arsip | lini 1 |
+| Struktur | Jabatan (title) | Status (rank) | Nama sandi | Kode agen | Lini (IIA) |
+|---|---|---|---|---|---|
+| Air Karst | Managing Partner | Partner | — (Anda) | — | governing body |
+| Division | Chief Digital Office (CDO) | — | — | — | — |
+| Practice | Eastern Indonesia Advertising Tax Practice | — | Karst Timur | — | — |
+| Practice | Head of Tax Operations | Director | Pilar | Tax.Core | management |
+| Practice | Head of Internal Audit | Senior Manager | Speleo | Tax.Audit | third line, reports to Managing Partner |
+| Risk & Compliance | Tax Quality Assurance Manager | Manager | Kalsit | Tax.QA | second line |
+| | Compliance Calendar Specialist | Senior Associate | Tetes | Tax.Monitor | second line |
+| Intake & Data | Engagement Intake Associate | Associate | Ponor | Tax.SPK | first line |
+| | Tax Data Analyst | Senior Associate | Stalagmit | Tax.Data | first line |
+| Filing & Authority Relations | Tax Filing Associate | Associate | Prasasti | Tax.Surat | first line |
+| | Tax Authority Liaison Officer | Senior Associate | Titian | Tax.Bapenda | first line |
+| Tax Finance | Tax Payment & Assessment Officer | Senior Associate | Mata Air | Tax.Bayar | first line |
+| | Client Billing Associate | Associate | Muara | Tax.Tagih | first line |
+| Records Management | Records & Document Controller | Associate | Leang | Tax.Arsip | first line |
 
+Urutan status mengikuti jenjang firma jasa profesional internasional: Partner → Director → Senior Manager → Manager → Senior Associate → Associate.
 Arti nama sandi (tema karst, sesuai Air Karst): Pilar = tiang yang terbentuk saat stalaktit bertemu stalagmit, penyatu semua bagian; Speleo = penjelajah gua yang memeriksa dengan mata sendiri; Kalsit = kristal bening, tak ada yang tersembunyi; Tetes = tetesan air gua yang menghitung waktu; Ponor = lubang masuk air ke sistem karst, pintu masuk SPK; Stalagmit = tumbuh lapis demi lapis dari endapan, seperti data; Prasasti = tulisan resmi yang tahan zaman; Titian = jembatan alam karst, penghubung ke Bapenda; Mata Air = tempat aliran keluar, pembayaran; Muara = tempat semua aliran berkumpul, penagihan; Leang = gua (bahasa Makassar/Bugis), penyimpan jejak seperti Leang-Leang di Maros.
 Kode agen `Tax.*` tetap dipakai di program; nama sandi adalah nama tampilan.
 
 Bagan:
 ```
-Pimpinan Air Karst (Anda)
-└── CDO — Divisi Pekerja Digital Air Karst
-    └── Unit Pajak Reklame Indonesia Timur — Karst Timur (klien pertama: Alfamart)
-        ├── Auditor Internal (Tax.Audit) ······ melapor langsung ke Pimpinan
-        └── Kepala Unit (Tax.Core)
-            ├── Seksi Risiko & Kepatuhan: Analis Mutu (QA), Pengendali Jadwal (Monitor)
-            └── Lini operasi
-                ├── Seksi Penerimaan & Data: Staf SPK, Staf Data
-                ├── Seksi Pengurusan: Staf Permohonan (Surat), Staf Hubungan Bapenda
-                ├── Seksi Keuangan Pajak: Staf Pembayaran (Bayar), Staf Penagihan (Tagih)
-                └── Seksi Arsip: Staf Arsip
+Managing Partner — Air Karst (Anda)
+└── Chief Digital Office (CDO)
+    └── Eastern Indonesia Advertising Tax Practice — Karst Timur (first client: Alfamart)
+        ├── Head of Internal Audit — Speleo ········ reports to Managing Partner
+        └── Head of Tax Operations — Pilar
+            ├── Risk & Compliance: Kalsit (QA Manager), Tetes (Compliance Calendar)
+            ├── Intake & Data: Ponor (Engagement Intake), Stalagmit (Tax Data)
+            ├── Filing & Authority Relations: Prasasti (Filing), Titian (Authority Liaison)
+            ├── Tax Finance: Mata Air (Payment & Assessment), Muara (Client Billing)
+            └── Records Management: Leang (Records & Document Controller)
 ```
-Rasio Kepala Unit : staf = 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
+Rasio Head of Tax Operations : staf = 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
 
 ## 4b. Register keputusan: Tax.Core belajar dari setiap persetujuan
 Setiap persetujuan pemilik dan setiap keputusan agen dicatat lewat Tax.Core sebagai **catatan keputusan** (format CSM ringkas dari CST): START, FINISH, relasi dan bukti penentu, alternatif + countermodel, verdict, siapa menyetujui, hasil teramati. Setelah hasilnya terbukti, Tax.Core menulis **pelajaran** (observasi, bukti, lingkup, usulan aturan, counterexample, kasus regresi) sesuai run contract Seeds.
