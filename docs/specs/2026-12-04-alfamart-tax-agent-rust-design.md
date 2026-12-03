@@ -27,6 +27,36 @@ ASTHA mengurus pajak reklame sekitar 215 toko Alfamart (±305 objek 2026) di 14 
 | **B** | **Inti Rust + CLI, lalu server web** | **Dipilih**, bertahap; server menunggu keputusan host |
 | C | Aplikasi native tiap perangkat (Tauri) | FAIL — sinkronisasi data melanggar satu catatan kanonik |
 
+## 4a. Struktur organisasi (diputuskan lewat Tax.Core)
+Dasar riset:
+- Maister (Sloan Management Review 1982; *Managing the Professional Service Firm* 1993): bentuk piramida mengikuti jenis pekerjaan. Pekerjaan prosedural dan terstandar → piramida rata, banyak pelaksana per pengawas (finders–minders–grinders).
+- Greenwood, Hinings & Brown 1990, *Academy of Management Journal* 33(4): bentuk P2 — kepemilikan dan manajemen menyatu pada partner; keputusan strategis di partner.
+- IIA Three Lines Model 2020: badan pengatur; manajemen dengan peran lini 1 (operasi) dan lini 2 (risiko/kepatuhan); lini 3 asurans independen yang melapor langsung ke badan pengatur.
+- OECD FTA 2016, *Co-operative Tax Compliance: Building Better Tax Control Frameworks*: kontrol internal yang menjamin pajak akurat dan lengkap.
+- Survei praktisi (KPMG 2023, Deloitte) — bukan jurnal: banyak fungsi pajak memakai model co-sourcing; ASTHA adalah penyedia luar bagi Alfamart.
+Batas bukti: tidak ada jurnal yang membuktikan satu bagan "terbaik" untuk vendor pajak reklame; yang diambil adalah prinsipnya.
+
+Bagan:
+```
+Direktur ASTHA (pemilik)          badan pengatur + partner: klien Alfamart, persetujuan
+├── Tax.Audit                     lini 3: asurans independen, melapor langsung ke Direktur
+└── Tax.Core (Kepala Kantor)      manajemen: rencana, pembagian tugas, register keputusan
+    ├── Lini 2 — Risiko & Kepatuhan
+    │   ├── Tax.QA                cek silang setiap hasil sebelum naik gerbang
+    │   └── Tax.Monitor           jatuh tempo, batas 14 hari, risiko denda
+    └── Lini 1 — Operasi
+        ├── Penerimaan & Data:    Tax.SPK, Tax.Data
+        ├── Pengurusan:           Tax.Surat, Tax.Bapenda
+        ├── Keuangan Pajak:       Tax.Bayar, Tax.Tagih
+        └── Arsip:                Tax.Arsip
+```
+Rasio 1 : 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
+
+## 4b. Register keputusan: Tax.Core belajar dari setiap persetujuan
+Setiap persetujuan pemilik dan setiap keputusan agen dicatat lewat Tax.Core sebagai **catatan keputusan** (format CSM ringkas dari CST): START, FINISH, relasi dan bukti penentu, alternatif + countermodel, verdict, siapa menyetujui, hasil teramati. Setelah hasilnya terbukti, Tax.Core menulis **pelajaran** (observasi, bukti, lingkup, usulan aturan, counterexample, kasus regresi) sesuai run contract Seeds.
+"Semakin matang" berarti pelajaran terverifikasi dipromosikan menjadi aturan kartu peran atau tes Rust melalui tinjauan (protokol evolution Seeds), bukan model yang berubah sendiri. Pelajaran tidak pernah melemahkan batas wewenang.
+Tabel: `keputusan`, `pelajaran`; perintah `atax core putuskan`, `atax core pelajaran`. Masuk tahap 1.
+
 ## 5. Bentuk sistem: satu agen = satu crate + satu kartu peran
 Setiap agen punya dua bagian yang selalu berpasangan:
 1. **Crate Rust** `atax-<agen>`: fungsi pasti yang bisa diuji (impor, hitung, cek, buat dokumen).
@@ -41,6 +71,7 @@ atax-bayar     Tax.Bayar  aturan tarif per wilayah, hitung pokok, denda, rekap n
 atax-surat     Tax.Surat  isi template .docx per kabupaten + lampiran
 atax-monitor   Tax.Monitor jatuh tempo, umur proses vs 14 hari, laporan harian/mingguan
 atax-qa        Tax.QA     pemeriksaan silang: total, duplikat foto, objek tanpa bukti, selisih
+atax-audit     Tax.Audit  audit independen berkala atas data, keputusan dan gerbang (lini 3)
 atax-arsip     Tax.Arsip  aturan nama file/folder, manifest Drive (baca-saja ke Drive)
 atax-bapenda   Tax.Bapenda tabel unit/bidang per wilayah dan rute per jenis pengurusan
 atax-tagih     Tax.Tagih  rekap tahunan dan draf invoice ke Alfamart
@@ -66,12 +97,12 @@ Setiap tahap: kartu peran + crate + perintah CLI + tes dengan data asli + RunRec
 
 | Tahap | Agen | Perintah utama | Penerimaan (data asli) |
 |---|---|---|---|
-| 1 | Tax.Core + Tax.Data | `atax data init`, `atax data impor base.xlsx`, `atax data ekspor` | Impor `Base Data Pajak Reklame Alfamart 2026.xlsx`: 83 toko, 226 objek, 155 foto masuk tanpa kehilangan; ekspor ulang identik per baris; tes transisi gerbang menolak loncatan tanpa bukti |
+| 1 | Tax.Core + Tax.Data | `atax core putuskan`, `atax data init`, `atax data impor base.xlsx`, `atax data ekspor` | Impor `Base Data Pajak Reklame Alfamart 2026.xlsx`: 83 toko, 226 objek, 155 foto masuk tanpa kehilangan; ekspor ulang identik per baris; tes transisi gerbang menolak loncatan tanpa bukti |
 | 2 | Tax.SPK | `atax spk impor p2026.xlsx`, `atax spk cocokkan` | 284 baris SPK 2025/2026 terbaca; warna baris hijau/kuning/merah terpetakan ke gerbang; laporan objek SPK-tanpa-data dan data-tanpa-SPK (R632/R747, Barru R918/R919/Tanete muncul) |
 | 3 | Tax.Bayar | `atax bayar hitung --wilayah BRU`, `atax bayar denda` | Total Barru = **Rp 4.660.875**; selisih vs Bapenda Rp 1.215.000 dilaporkan SELISIH, bukan ditutup; aturan denda tersimpan dengan status "belum dikonfirmasi" |
 | 4 | Tax.Surat | `atax surat buat --spk ... --kab BRU` | Surat dari template `panjang_2526.docx`, `pindah.docx`, `denda.docx` keluar dengan lampiran per objek; dibandingkan dengan surat lama: isi sama, format tak rusak di Word/LibreOffice |
 | 5 | Tax.Monitor + Tax.QA | `atax monitor jatuh-tempo`, `atax qa periksa` | Daftar objek jatuh tempo 30/14/7 hari; objek melewati 14 hari ditandai; QA menemukan 21 grup foto duplikat dan objek tanpa bukti yang sudah kita ketahui |
-| 6 | Tax.Arsip + Tax.Bapenda + Tax.Tagih | `atax arsip manifest`, `atax bapenda rute`, `atax tagih rekap 2026` | Manifest nama file sesuai konvensi `R511-PS_FOTO_...`; rute Makassar sesuai Perwali 23/2024; rekap tahunan per wilayah sama dengan jumlah SSPD |
+| 6 | Tax.Arsip + Tax.Bapenda + Tax.Tagih + Tax.Audit | `atax arsip manifest`, `atax bapenda rute`, `atax tagih rekap 2026` | Manifest nama file sesuai konvensi `R511-PS_FOTO_...`; rute Makassar sesuai Perwali 23/2024; rekap tahunan per wilayah sama dengan jumlah SSPD |
 | 7 | atax-web | `atax web` | BLOCKED sampai pemilik memilih host; butuh login dan backup harian |
 
 ## 8. Pengujian
