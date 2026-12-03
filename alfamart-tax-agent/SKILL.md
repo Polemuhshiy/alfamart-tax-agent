@@ -1,6 +1,6 @@
 ---
 name: alfamart-tax-agent
-description: "Use for Alfamart reklame tax work by PT Astha Beribis Grafika: SPK, letters, Bapenda, payments, SKPD/SSPD, archive, monitoring."
+description: "Use for Alfamart reklame tax work by the Air Karst CDO tax unit: SPK, letters, Bapenda, payments, SKPD/SSPD, archive, monitoring."
 ---
 
 # Alfamart Tax Agent

@@ -1,6 +1,6 @@
 # Alfamart Tax Agent
 
-Kantor digital pengurusan pajak reklame Alfamart untuk PT Astha Beribis Grafika.
+Kantor digital pengurusan pajak reklame Alfamart — unit kerja CDO, bagian dari pekerja Air Karst. Bergerak atas nama PT Astha Beribis Grafika hanya pada dokumen legal.
 
 - Skill: [alfamart-tax-agent/SKILL.md](alfamart-tax-agent/SKILL.md)
 - Fondasi: Core Teraphy Seeds RC7, lihat [PROVENANCE.md](PROVENANCE.md)

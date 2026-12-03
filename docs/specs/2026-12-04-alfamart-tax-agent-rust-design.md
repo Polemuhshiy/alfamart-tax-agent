@@ -4,7 +4,7 @@ Tanggal: 4 Desember 2026 (WITA). Status: DRAF, menunggu persetujuan pemilik.
 Dasar keputusan: Tax.Core (Core Teraphy Seeds RC7 `aeafc0d`) — peta CST dan verdict B CONDITIONAL.
 
 ## 1. Maksud
-ASTHA mengurus pajak reklame sekitar 215 toko Alfamart (±305 objek 2026) di 14 wilayah. Hari ini data tersebar di xlsx, foto nota, PDF dan chat. Angka dihitung ulang manual, jatuh tempo tidak diawasi otomatis, dan denda ditanggung vendor. Program ini menjadi **satu catatan kanonik** plus perkakas yang teruji, sehingga agen (Claude dengan skill Alfamart Tax Agent) berpikir dan memutuskan, sedangkan Rust mengerjakan data, hitungan, surat dan pengawasan yang harus pasti.
+Unit pajak CDO Air Karst (atas nama legal PT Astha Beribis Grafika) mengurus pajak reklame sekitar 215 toko Alfamart (±305 objek 2026) di 14 wilayah. Hari ini data tersebar di xlsx, foto nota, PDF dan chat. Angka dihitung ulang manual, jatuh tempo tidak diawasi otomatis, dan denda ditanggung vendor. Program ini menjadi **satu catatan kanonik** plus perkakas yang teruji, sehingga agen (Claude dengan skill Alfamart Tax Agent) berpikir dan memutuskan, sedangkan Rust mengerjakan data, hitungan, surat dan pengawasan yang harus pasti.
 
 ## 2. Sasaran, bukan sasaran, anti-sasaran
 - **Sasaran:** setiap objek punya status T0–T9 berbukti; SPK tahunan diimpor dan dipecah per jenis tanpa input ulang; hitungan pajak bisa direproduksi per objek; jatuh tempo dan batas 14 hari terpantau; surat permohonan keluar sesuai format kabupaten.
@@ -33,24 +33,42 @@ Dasar riset:
 - Greenwood, Hinings & Brown 1990, *Academy of Management Journal* 33(4): bentuk P2 — kepemilikan dan manajemen menyatu pada partner; keputusan strategis di partner.
 - IIA Three Lines Model 2020: badan pengatur; manajemen dengan peran lini 1 (operasi) dan lini 2 (risiko/kepatuhan); lini 3 asurans independen yang melapor langsung ke badan pengatur.
 - OECD FTA 2016, *Co-operative Tax Compliance: Building Better Tax Control Frameworks*: kontrol internal yang menjamin pajak akurat dan lengkap.
-- Survei praktisi (KPMG 2023, Deloitte) — bukan jurnal: banyak fungsi pajak memakai model co-sourcing; ASTHA adalah penyedia luar bagi Alfamart.
+- Survei praktisi (KPMG 2023, Deloitte) — bukan jurnal: banyak fungsi pajak memakai model co-sourcing; unit ini berperan sebagai penyedia luar bagi Alfamart.
 Batas bukti: tidak ada jurnal yang membuktikan satu bagan "terbaik" untuk vendor pajak reklame; yang diambil adalah prinsipnya.
+
+Nomenklatur jabatan (nama legal vendor tidak dipakai di struktur):
+
+| Tingkat | Jabatan | Pemegang | Lini (IIA) |
+|---|---|---|---|
+| Induk | Pimpinan Air Karst | Anda (pemilik) | badan pengatur, persetujuan akhir |
+| Divisi | CDO — Divisi Pekerja Digital Air Karst | wadah semua agen AI Air Karst | — |
+| Unit | Kepala Unit Pajak Reklame | Tax.Core | manajemen |
+| Unit | Auditor Internal | Tax.Audit | lini 3, melapor langsung ke Pimpinan |
+| Seksi Risiko & Kepatuhan | Analis Mutu Pajak | Tax.QA | lini 2 |
+| | Pengendali Jadwal & Jatuh Tempo | Tax.Monitor | lini 2 |
+| Seksi Penerimaan & Data | Staf Penerimaan SPK | Tax.SPK | lini 1 |
+| | Staf Data Objek Pajak | Tax.Data | lini 1 |
+| Seksi Pengurusan | Staf Administrasi Permohonan | Tax.Surat | lini 1 |
+| | Staf Hubungan Bapenda | Tax.Bapenda | lini 1 |
+| Seksi Keuangan Pajak | Staf Pembayaran & Ketetapan | Tax.Bayar | lini 1 |
+| | Staf Penagihan Klien | Tax.Tagih | lini 1 |
+| Seksi Arsip | Staf Arsip & Dokumen | Tax.Arsip | lini 1 |
 
 Bagan:
 ```
-Direktur ASTHA (pemilik)          badan pengatur + partner: klien Alfamart, persetujuan
-├── Tax.Audit                     lini 3: asurans independen, melapor langsung ke Direktur
-└── Tax.Core (Kepala Kantor)      manajemen: rencana, pembagian tugas, register keputusan
-    ├── Lini 2 — Risiko & Kepatuhan
-    │   ├── Tax.QA                cek silang setiap hasil sebelum naik gerbang
-    │   └── Tax.Monitor           jatuh tempo, batas 14 hari, risiko denda
-    └── Lini 1 — Operasi
-        ├── Penerimaan & Data:    Tax.SPK, Tax.Data
-        ├── Pengurusan:           Tax.Surat, Tax.Bapenda
-        ├── Keuangan Pajak:       Tax.Bayar, Tax.Tagih
-        └── Arsip:                Tax.Arsip
+Pimpinan Air Karst (Anda)
+└── CDO — Divisi Pekerja Digital Air Karst
+    └── Unit Pajak Reklame Alfamart
+        ├── Auditor Internal (Tax.Audit) ······ melapor langsung ke Pimpinan
+        └── Kepala Unit (Tax.Core)
+            ├── Seksi Risiko & Kepatuhan: Analis Mutu (QA), Pengendali Jadwal (Monitor)
+            └── Lini operasi
+                ├── Seksi Penerimaan & Data: Staf SPK, Staf Data
+                ├── Seksi Pengurusan: Staf Permohonan (Surat), Staf Hubungan Bapenda
+                ├── Seksi Keuangan Pajak: Staf Pembayaran (Bayar), Staf Penagihan (Tagih)
+                └── Seksi Arsip: Staf Arsip
 ```
-Rasio 1 : 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
+Rasio Kepala Unit : staf = 1 : 9 (piramida rata) sesuai pekerjaan prosedural. Tax.Audit sengaja di luar Tax.Core: countermodel CST menunjukkan QA yang melapor ke pembuat pekerjaan berarti menilai diri sendiri. Audit dijalankan dengan konteks baru yang tidak melihat proses pembuatannya.
 
 ## 4b. Register keputusan: Tax.Core belajar dari setiap persetujuan
 Setiap persetujuan pemilik dan setiap keputusan agen dicatat lewat Tax.Core sebagai **catatan keputusan** (format CSM ringkas dari CST): START, FINISH, relasi dan bukti penentu, alternatif + countermodel, verdict, siapa menyetujui, hasil teramati. Setelah hasilnya terbukti, Tax.Core menulis **pelajaran** (observasi, bukti, lingkup, usulan aturan, counterexample, kasus regresi) sesuai run contract Seeds.
