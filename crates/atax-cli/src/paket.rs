@@ -11,7 +11,6 @@ use std::{
     process::ExitCode,
 };
 
-const CORE: &str = "alfamart-tax-agent/references/seeds-core";
 const SKILL: &str = "alfamart-tax-agent/SKILL.md";
 type Hasil = Result<Vec<String>, String>;
 type Nama = BTreeSet<String>;
@@ -86,9 +85,13 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
     if expected.is_empty() {
         return Err("manifest hash kosong".into());
     }
-    for p in files.iter().filter(|p| p.to_string_lossy().replace('\\', "/").starts_with(CORE)) {
-        let normalized = p.to_string_lossy().replace('\\', "/");
-        let n = normalized.strip_prefix(CORE).unwrap().trim_start_matches('/').to_owned();
+    for p in files {
+        let mut components = p.components();
+        let is_core = ["alfamart-tax-agent", "references", "seeds-core"]
+            .iter()
+            .all(|want| components.next().is_some_and(|got| got.as_os_str() == *want));
+        if !is_core { continue; }
+        let n = components.collect::<PathBuf>().to_string_lossy().replace('\\', "/");
         let h = expected.remove(n.as_str());
         if h.is_none()
             || root
