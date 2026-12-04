@@ -87,11 +87,8 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
         return Err("manifest hash kosong".into());
     }
     for p in files.iter().filter(|p| p.to_string_lossy().replace('\\', "/").starts_with(CORE)) {
-        let n = p
-            .strip_prefix(CORE)
-            .unwrap()
-            .to_string_lossy()
-            .replace('\\', "/");
+        let normalized = p.to_string_lossy().replace('\\', "/");
+        let n = normalized.strip_prefix(CORE).unwrap().trim_start_matches('/').to_owned();
         let h = expected.remove(n.as_str());
         if h.is_none()
             || root
@@ -197,13 +194,12 @@ fn tautan(root: &Path, files: &[PathBuf]) -> Hasil {
             let path = percent_encoding::percent_decode_str(url)
                 .decode_utf8()
                 .map_err(|_| "tautan tidak valid")?;
-            if path.to_lowercase().ends_with(".md")
-                && !root
-                    .join(p.parent().unwrap())
-                    .join(path.as_ref())
-                    .canonicalize()
-                    .is_ok_and(|t| t.starts_with(root) && t.is_file())
-            {
+            let target = root.join(p.parent().unwrap()).join(path.as_ref()).canonicalize();
+            let inside = target.as_ref().is_ok_and(|t| {
+                let clean = |x: &Path| PathBuf::from(x.to_string_lossy().trim_start_matches(r"\\?\\"));
+                clean(t).starts_with(clean(root)) && t.is_file()
+            });
+            if path.to_lowercase().ends_with(".md") && !inside {
                 errs.push(p.display().to_string());
             }
         }
