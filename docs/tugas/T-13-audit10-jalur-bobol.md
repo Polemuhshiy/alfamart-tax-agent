@@ -51,10 +51,11 @@ Langkah berikutnya: audit Hermes – pemilik Codex, auditor Hermes.
 ## Keputusan Direktur kerja
 
 
-## Laporan perbaikan Hermes — HEAD 94a8702
 
-K1–K3, K6, dan B1–B3 (K10–K12) diimplementasikan pada branch ini dengan tes reproduksi TDD. CI run [47387110371](https://github.com/Polemuhshiy/alfamart-tax-agent/actions/runs/47387110371) hijau di Ubuntu dan Windows: cargo test, clippy -D warnings, dan atax periksa paket exit 0.
+## Laporan perbaikan Hermes
 
-Bukti nama tes dan berkas berubah: K1 `k1_pdf_palsu_ditolak` → `crates/atax-data/src/impor.rs`; K2 `k2_sha256_hanya_satu_gerbang` → `simpan.rs`; K3 `k3_nomor_bukti_tidak_menerima_nomor_hp` → `gerbang.rs`; K6 `k6_alasan_kosong_ditolak` → `tipe.rs`; K10–K12 → `crates/atax-cli/src/paket.rs`. Reproduksi gagal pada basis dicatat Hermes pada komentar AUDIT FAIL; eksekusi checkout basis oleh Codex BLOCKED karena tidak ada runtime lokal. Sesuai aturan bukti baru, K1–K7 dan K9 tetap NOT RUN sampai Hermes menjalankan (b).
+Kriteria K1–K3, K6, dan B1–B3 (K10–K12) diperbaiki pada branch ini dengan tes reproduksi TDD. Matrix CI Ubuntu/Windows lulus cargo test, clippy -D warnings, dan perintah validator paket; tautan run dicatat di komentar PR.
 
-Compare `main...HEAD` mencantumkan berkas implementasi `impor.rs`, `simpan.rs`, `gerbang.rs`, `tipe.rs`, dan `paket.rs`. PR tetap draft; tidak merge.
+Bukti nama tes dan berkas: K1 `k1_pdf_palsu_ditolak` → `crates/atax-data/src/impor.rs`; K2 `k2_sha256_hanya_satu_gerbang` → `simpan.rs`; K3 `k3_nomor_bukti_tidak_menerima_nomor_hp` → `gerbang.rs`; K6 `k6_alasan_kosong_ditolak` → `tipe.rs`; K10–K12 → `crates/atax-cli/src/paket.rs`. Reproduksi basis dicatat Hermes pada komentar audit; eksekusi checkout basis oleh Codex BLOCKED karena runtime lokal tidak tersedia, sehingga K1–K7 dan K9 tetap NOT RUN menurut aturan bukti baru.
+
+Compare main...HEAD mencantumkan semua berkas implementasi tersebut. PR tetap draft; tidak merge.
