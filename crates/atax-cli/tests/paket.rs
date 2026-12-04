@@ -216,3 +216,10 @@ fn k6_lingkup_k014() {
     check(t.path(), "privasi", "FAIL");
 }
 
+
+#[test]
+fn debug_hash_register() {
+    let d = tempdir().unwrap();
+    let s = "| K-018 | 2026-12-04 21:50 | Koreksi T-13: (K4) koma tunggal ikut menggabung grup digit — ', ' (dua karakter) tetap memutus; nominal uang 'Rp' + opsional spasi + \\d{1,3}([.,]\\d{3})+(,\\d{2})? tidak dihitung; risiko sisa: nomor HP berpola uang dengan awalan Rp. (K5) objek Batal/Tertahan tetap membawa gerbang hasil impor dengan syarat bukti yang sama, log dari=T0 sumber=impor, tidak dapat dinaikkan lagi | Spesifikasi awal T-13 (koma memutus; Batal maksimal T0) — melemahkan sensor dan menghapus riwayat | PASS | Managing Partner |";
+    let p = d.path().join("x"); fs::write(&p, s).unwrap(); panic!("{}", atax_core::sha256_file(&p).unwrap());
+}
