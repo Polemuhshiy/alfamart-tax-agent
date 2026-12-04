@@ -80,3 +80,51 @@ impl StatusSamping {
         }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BuktiRef {
+    pub jenis: String,
+    pub nomor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Persetujuan {
+    pub oleh: String,
+    pub tanggal: chrono::NaiveDate,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum TolakTransisi {
+    #[error("gerbang tidak boleh melompat: dari {dari:?} ke {ke:?} (hanya naik satu langkah, awal harus T0)")]
+    Loncat { dari: Option<Gerbang>, ke: Gerbang },
+    #[error("gerbang tidak boleh mundur atau tetap")]
+    Mundur,
+    #[error("naik ke {g:?} ({l}) wajib ada bukti dokumen", g = .0, l = .0.label())]
+    TanpaBukti(Gerbang),
+    #[error("naik ke {g:?} ({l}) wajib ada persetujuan Managing Partner", g = .0, l = .0.label())]
+    TanpaPersetujuan(Gerbang),
+}
+
+/// Aturan: awal hanya T0; naik tepat satu; ke ≥T3 wajib bukti; ke ≥T6 wajib persetujuan.
+pub fn periksa_transisi(
+    dari: Option<Gerbang>,
+    ke: Gerbang,
+    bukti: Option<&BuktiRef>,
+    setuju: Option<&Persetujuan>,
+) -> Result<(), TolakTransisi> {
+    match dari {
+        None if ke != Gerbang::T0 => return Err(TolakTransisi::Loncat { dari, ke }),
+        Some(d) if ke <= d => return Err(TolakTransisi::Mundur),
+        Some(d) if ke.indeks() != d.indeks() + 1 => return Err(TolakTransisi::Loncat { dari, ke }),
+        _ => {}
+    }
+    let ada_bukti = bukti.is_some_and(|b| !b.nomor.trim().is_empty() && !b.jenis.trim().is_empty());
+    if ke >= Gerbang::T3 && !ada_bukti {
+        return Err(TolakTransisi::TanpaBukti(ke));
+    }
+    let ada_setuju = setuju.is_some_and(|s| !s.oleh.trim().is_empty());
+    if ke >= Gerbang::T6 && !ada_setuju {
+        return Err(TolakTransisi::TanpaPersetujuan(ke));
+    }
+    Ok(())
+}
