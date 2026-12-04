@@ -1,7 +1,7 @@
 # Tugas: validator paket Alfamart Tax Agent (adaptasi validator Seeds)
-ID: T-12 · Status: TERBUKA (direvisi K-016: Rust) · Prioritas: sedang
+ID: T-12 · Status: DIKERJAKAN oleh codex (K-016: Rust) · Prioritas: sedang
 Pelaksana: codex · Auditor: hermes · Bergantung pada: -
-Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t12-validator
+Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t12-rust
 Berkas yang disentuh: `crates/atax-cli/src/` (subperintah `atax periksa paket`), modul baru di `crates/atax-core` atau `crates/atax-data` bila perlu, tes Rust, `tools/privasi-izin.txt`. TANPA Python (K-016). DILARANG menyunting `alfamart-tax-agent/references/seeds-core/**` (salinan kanonik, lihat PROVENANCE.md).
 
 ## Tujuan
