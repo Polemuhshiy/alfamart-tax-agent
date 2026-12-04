@@ -1,6 +1,8 @@
 mod common;
 use atax_core::{BuktiRef, Gerbang, Persetujuan, Verdict};
-use atax_data::{ekspor_xlsx, impor_base, Db};
+use atax_data::{impor_base, Db};
+#[cfg(unix)]
+use atax_data::ekspor_xlsx;
 use common::db_baru;
 use std::path::Path;
 
@@ -66,4 +68,28 @@ fn ekspor_menolak_symlink_rusak() {
     std::os::unix::fs::symlink(&target, &link).unwrap();
     assert!(ekspor_xlsx(&db, &link).is_err());
     assert!(!target.exists());
+}
+
+#[test]
+fn k2_sha256_hanya_satu_gerbang() {
+    let d = tempfile::tempdir().unwrap();
+    let mut db = db_baru(d.path());
+    siklus(&db);
+    let bukti = |jenis: &str, nomor: &str, sha: &str| BuktiRef {
+        jenis: jenis.into(), nomor: nomor.into(), berkas: Some(sha.into())
+    };
+    for (gate, jenis, nomor) in [
+        (Gerbang::T0, "", ""), (Gerbang::T1, "", ""), (Gerbang::T2, "", ""),
+        (Gerbang::T3, "surat", "S-1234"), (Gerbang::T4, "nota", "N-1234"),
+        (Gerbang::T5, "skpd", "K-1234"),
+    ] {
+        let b = if jenis.is_empty() { None } else { Some(bukti(jenis, nomor, &format!("{gate:?}"))) };
+        db.naikkan_gerbang("P1", gate, b.as_ref(), None).unwrap();
+    }
+    let sha_x = "a".repeat(64);
+    let s = Persetujuan { oleh: "Managing Partner".into(), tanggal: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap() };
+    db.naikkan_gerbang("P1", Gerbang::T6, Some(&bukti("bukti_bayar", "B-1234", &sha_x)), Some(&s)).unwrap();
+    let err = db.naikkan_gerbang("P1", Gerbang::T7, Some(&bukti("sspd", "S-5678", &sha_x)), None);
+    assert!(err.is_err());
+    assert_eq!(db.gerbang_terakhir("P1").unwrap(), Some(Gerbang::T6));
 }

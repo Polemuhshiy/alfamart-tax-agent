@@ -132,6 +132,14 @@ impl Gerbang {
 /// (NA, TBA, TBD, PENDING, BELUM, MENYUSUL, …). Bukti tetap klaim teks; untuk ≥T6 berkas wajib.
 pub fn nomor_bukti_sah(nomor: &str) -> bool {
     let n = nomor.trim();
+    let compact: String = n.chars().filter(|c| !matches!(c, '/' | '.' | '_' | '-' | '|' | ' ')).collect();
+    let phone = |s: &str| {
+        let rest = s.strip_prefix("08").or_else(|| s.strip_prefix("+628"));
+        rest.is_some_and(|r| (7..=12).contains(&r.len()) && r.chars().all(|c| c.is_ascii_digit()))
+    };
+    if phone(&compact) {
+        return false;
+    }
     if n.is_empty() || !n.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '|')) {
         return false;
     }
