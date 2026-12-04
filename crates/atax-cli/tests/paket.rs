@@ -216,3 +216,23 @@ fn k6_lingkup_k014() {
     check(t.path(), "privasi", "FAIL");
 }
 
+
+#[test]
+fn k10_deret_digit_murni_tidak_dianggap_hash() {
+    let t = fixture();
+    put(t.path(), "docs/angka.md", &"7".repeat(40));
+    check(t.path(), "privasi", "FAIL");
+}
+#[test]
+fn k11_teks_non_utf8_di_luar_fixture_ditolak() {
+    let t = fixture();
+    let p = t.path().join("docs/biner.md");
+    fs::write(p, [0xff, 0x00, 0x01]).unwrap();
+    check(t.path(), "privasi", "FAIL");
+}
+#[test]
+fn k12_ekstensi_dokumen_terlarang_ditolak() {
+    let t = fixture();
+    put(t.path(), "docs/rahasia.docx", &"081234567890".repeat(1));
+    check(t.path(), "privasi", "FAIL");
+}
