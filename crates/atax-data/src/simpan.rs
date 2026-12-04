@@ -126,7 +126,7 @@ impl Db {
         }
         let r = &r;
         self.0.execute(
-            "INSERT OR REPLACE INTO run(id,waktu,agen,verdict,json) VALUES(?1,?2,?3,?4,?5)",
+            "INSERT INTO run(id,waktu,agen,verdict,json) VALUES(?1,?2,?3,?4,?5)",
             params![
                 r.id,
                 r.waktu.to_rfc3339(),
@@ -153,7 +153,7 @@ impl Db {
             ..k.clone()
         };
         self.0.execute(
-            "INSERT OR REPLACE INTO keputusan(id,waktu,judul,start,finish,bukti,alternatif,countermodel,verdict,disetujui_oleh,hasil_teramati)
+            "INSERT INTO keputusan(id,waktu,judul,start,finish,bukti,alternatif,countermodel,verdict,disetujui_oleh,hasil_teramati)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
             params![
                 k.id,
@@ -225,7 +225,7 @@ impl Db {
             ..p.clone()
         };
         self.0.execute(
-            "INSERT OR REPLACE INTO pelajaran(id,keputusan_id,observasi,bukti,lingkup,usulan_aturan,counterexample,kasus_regresi,status)
+            "INSERT INTO pelajaran(id,keputusan_id,observasi,bukti,lingkup,usulan_aturan,counterexample,kasus_regresi,status)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
             params![
                 p.id,

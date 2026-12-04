@@ -103,7 +103,7 @@ pub enum TolakTransisi {
     Mundur,
     #[error("naik ke {g:?} ({l}) wajib ada bukti dokumen bernomor (bukan isian seperti '-' atau 'belum')", g = .0, l = .0.label())]
     TanpaBukti(Gerbang),
-    #[error("bukti {jenis:?} tidak cocok untuk {ke:?}; yang diterima: {diterima}")]
+    #[error("bukti {j} tidak cocok untuk {ke:?}; yang diterima: {diterima}", j = crate::kutip(jenis))]
     BuktiTidakCocok { ke: Gerbang, jenis: String, diterima: String },
     #[error("naik ke {g:?} ({l}) wajib melampirkan berkas dokumen bukti (scan/foto), bukan hanya nomor", g = .0, l = .0.label())]
     TanpaBerkas(Gerbang),

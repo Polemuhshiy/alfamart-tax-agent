@@ -164,7 +164,7 @@ fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
         Perintah::Siklus(Siklus::Naik { pengurusan, ke, bukti_jenis, bukti_nomor, bukti_file, disetujui_oleh, tanggal }) => {
             let mut r = RunRecord::baru("Tax.Core");
             let Some(g) = Gerbang::dari_label(ke) else {
-                r.tambah("gerbang", "T0..T9", &format!("gerbang {ke:?} tidak dikenal"), Verdict::Fail);
+                r.tambah("gerbang", "T0..T9", &format!("gerbang {} tidak dikenal", kutip(ke)), Verdict::Fail);
                 return r;
             };
             let berkas = match bukti_file {

@@ -16,7 +16,7 @@ macro_rules! kode_enum {
             fn from_str(s: &str) -> Result<Self, ParseError> {
                 match s.trim().to_ascii_uppercase().as_str() {
                     $(stringify!($v) => Ok(Self::$v),)+
-                    lain => Err(ParseError(format!("{} tidak dikenal: {:?}", $apa, lain))),
+                    lain => Err(ParseError(format!("{} tidak dikenal: {}", $apa, crate::kutip(lain)))),
                 }
             }
         }
@@ -43,9 +43,9 @@ impl FromStr for ObjekId {
     type Err = ParseError;
     fn from_str(s: &str) -> Result<Self, ParseError> {
         let bagian: Vec<&str> = s.trim().split('-').collect();
-        let salah = || ParseError(format!("ID objek tidak valid: {s:?}"));
+        let salah = || ParseError(format!("ID objek tidak valid: {}", crate::kutip(s)));
         // cari posisi jenis dari belakang: ...-JENIS atau ...-JENIS-urut
-        let (idx_jenis, urut) = match bagian.last().and_then(|x| x.parse::<u32>().ok()) {
+        let (idx_jenis, urut) = match bagian.last().filter(|x| x.len() <= 2).and_then(|x| x.parse::<u32>().ok()) {
             Some(n) if bagian.len() >= 3 => (bagian.len() - 2, Some(n)),
             _ => (bagian.len().checked_sub(1).ok_or_else(salah)?, None),
         };
@@ -106,7 +106,7 @@ impl FromStr for Verdict {
             "NOT RUN" | "NOT_RUN" | "NOTRUN" => Verdict::NotRun,
             _ if up.starts_with("CONDITIONAL:") => Verdict::Conditional(t[12..].trim().to_string()),
             _ if up.starts_with("N/A:") => Verdict::NA(t[4..].trim().to_string()),
-            _ => return Err(ParseError(format!("verdict tidak dikenal: {t:?} (CONDITIONAL dan N/A wajib alasan)"))),
+            _ => return Err(ParseError(format!("verdict tidak dikenal: {} (CONDITIONAL dan N/A wajib alasan)", crate::kutip(t)))),
         })
     }
 }
