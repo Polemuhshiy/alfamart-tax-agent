@@ -1,5 +1,5 @@
 # Tugas: tutup jalur bobol bukti/privasi (temuan audit Hermes atas PR #1, HEAD bd4fdf0)
-ID: T-13 · Status: TERBUKA · Prioritas: tinggi
+ID: T-13 · Status: DIKERJAKAN oleh codex · Prioritas: tinggi
 Pelaksana: codex · Auditor: hermes · Bergantung pada: T-02 (PR #1) dan T-12 (PR #2) digabung
 Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t13-jalur-bobol
 Berkas yang disentuh: crates/atax-data/src/{impor,simpan,ekspor}.rs, crates/atax-core/src/{gerbang,sensor,tipe}.rs, tests, .github/workflows/ci.yml
