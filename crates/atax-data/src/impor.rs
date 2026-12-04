@@ -62,9 +62,13 @@ impl Baris<'_> {
         match self.sel(judul) {
             None | Some(Data::Empty) => Ok(None),
             Some(Data::Int(i)) => Ok(Some(*i as f64)),
-            Some(Data::Float(f)) => Ok(Some(*f)),
+            Some(Data::Float(f)) if f.is_finite() => Ok(Some(*f)),
+            Some(Data::Float(f)) => Err(format!("{judul} bukan angka terhingga: {f}")),
             Some(Data::String(t)) if t.trim().is_empty() => Ok(None),
-            Some(Data::String(t)) => t.trim().parse::<f64>().map(Some).map_err(|_| format!("{judul} bukan angka: {t:?}")),
+            Some(Data::String(t)) => match t.trim().parse::<f64>() {
+                Ok(f) if f.is_finite() => Ok(Some(f)),
+                _ => Err(format!("{judul} bukan angka: {t:?}")),
+            },
             Some(lain) => Err(format!("{judul} bukan angka: {lain:?}")),
         }
     }
@@ -89,6 +93,14 @@ impl Baris<'_> {
     /// Tanggal dari datetime Excel, serial Excel, atau teks YYYY-MM-DD / DD/MM/YYYY / DD-MM-YYYY.
     /// Kosong = Ok(None); isi yang tidak bisa dibaca = Err.
     fn tanggal(&self, judul: &str) -> Result<Option<NaiveDate>, String> {
+        use chrono::Datelike;
+        let hasil = self.tanggal_mentah(judul)?;
+        match hasil {
+            Some(d) if !(2000..=2100).contains(&d.year()) => Err(format!("{judul} di luar tahun 2000–2100: {d}")),
+            x => Ok(x),
+        }
+    }
+    fn tanggal_mentah(&self, judul: &str) -> Result<Option<NaiveDate>, String> {
         let salah = |x: &str| Err(format!("{judul} bukan tanggal: {x:?}"));
         match self.sel(judul) {
             None | Some(Data::Empty) => Ok(None),
@@ -329,6 +341,10 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             }
             continue;
         };
+        if !kode.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-') {
+            run.tambah(&format!("toko {kode}"), "kode toko huruf besar/angka/-", "kode toko tidak baku", Verdict::Fail);
+            continue;
+        }
         let wil = b.teks("Kode Wilayah");
         let wil_ada = match &wil {
             Some(w) => tx.query_row("SELECT 1 FROM wilayah WHERE kode=?1", [w], |_| Ok(())).optional()?.is_some(),
@@ -381,6 +397,10 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
                 continue;
             }
         };
+        if id != oid.to_string() {
+            run.tambah(&nama, "ID bentuk baku", &format!("tulis sebagai {oid}"), Verdict::Fail);
+            continue;
+        }
         let kode_toko = b.teks("Kode Toko").unwrap_or_default();
         if oid.toko != kode_toko {
             run.tambah(&nama, "kode toko di ID = Kode Toko", &format!("ID menyebut {} tetapi Kode Toko {kode_toko}", oid.toko), Verdict::Fail);
@@ -408,6 +428,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         for (k, judul) in ["Lebar (cm)", "Tinggi (cm)", "Muka"].iter().enumerate() {
             match b.angka_ketat(judul) {
                 Ok(Some(f)) if f < 1.0 => salah = Some(format!("{judul} harus ≥ 1: {f}")),
+                Ok(Some(f)) if f > 10_000.0 => salah = Some(format!("{judul} tidak masuk akal (> 10.000): {f}")),
                 Ok(Some(f)) if k == 2 && f.fract() != 0.0 => salah = Some(format!("Muka harus bilangan bulat: {f}")),
                 Ok(Some(f)) if (f - f.round()).abs() > 0.01 => salah = Some(format!("{judul} bukan cm bulat: {f}")),
                 Ok(Some(f)) => ukuran[k] = Some(f.round() as i64),

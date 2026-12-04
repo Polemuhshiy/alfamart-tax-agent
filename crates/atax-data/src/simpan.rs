@@ -62,23 +62,35 @@ impl Db {
             .optional()?
             .and_then(|k| Gerbang::dari_label(&k));
         periksa_transisi(dari, ke, bukti, setuju, sekarang_wita().date_naive())?;
+        // Bukti hanya dicatat untuk gerbang yang mewajibkannya; kunci memakai bentuk baku (jenis huruf kecil, nomor huruf besar).
+        let bukti: Option<BuktiRef> = bukti.filter(|_| !ke.jenis_bukti().is_empty()).map(|b| BuktiRef {
+            jenis: b.jenis.trim().to_lowercase(),
+            nomor: b.nomor.trim().to_uppercase(),
+            berkas: b.berkas.as_ref().map(|h| h.to_lowercase()),
+        });
+        let bukti = bukti.as_ref();
         if let Some(b) = bukti {
-            // nomor bukti yang sama tidak boleh dipakai dengan berkas yang berbeda
-            let lama: Option<Option<String>> = tx
-                .query_row("SELECT file_sha256 FROM bukti WHERE id=?1", [format!("{}:{}", b.jenis, b.nomor)], |r| r.get(0))
-                .optional()?;
-            if let (Some(Some(h_lama)), Some(h_baru)) = (&lama, &b.berkas) {
-                if h_lama != h_baru {
+            let kunci = format!("{}:{}", b.jenis, b.nomor);
+            let lama: Option<Option<String>> =
+                tx.query_row("SELECT file_sha256 FROM bukti WHERE id=?1", [&kunci], |r| r.get(0)).optional()?;
+            match (&lama, &b.berkas) {
+                (Some(Some(h_lama)), Some(h_baru)) if h_lama != h_baru => {
                     return Err(DataError::Format(format!(
                         "bukti {} {} sudah tercatat dengan berkas lain; satu nomor bukti hanya untuk satu berkas",
                         b.jenis, b.nomor
-                    )));
+                    )))
                 }
+                (Some(None), Some(h_baru)) => {
+                    tx.execute("UPDATE bukti SET file_sha256=?1 WHERE id=?2", params![h_baru, kunci])?;
+                }
+                (None, _) => {
+                    tx.execute(
+                        "INSERT INTO bukti(id,jenis,nomor,file_sha256) VALUES(?1,?2,?3,?4)",
+                        params![kunci, b.jenis, b.nomor, b.berkas],
+                    )?;
+                }
+                _ => {}
             }
-            tx.execute(
-                "INSERT INTO bukti(id,jenis,nomor,file_sha256) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING",
-                params![format!("{}:{}", b.jenis, b.nomor), b.jenis, b.nomor, b.berkas],
-            )?;
         }
         tx.execute(
             "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,bukti_sha256,disetujui_oleh,tgl_persetujuan)
@@ -109,6 +121,9 @@ impl Db {
             c.verdict = sensor_verdict(&c.verdict);
         }
         r.langkah_berikut = sn(&r.langkah_berikut);
+        for (path, _hash) in r.input.iter_mut() {
+            *path = sn(path);
+        }
         let r = &r;
         self.0.execute(
             "INSERT OR REPLACE INTO run(id,waktu,agen,verdict,json) VALUES(?1,?2,?3,?4,?5)",
