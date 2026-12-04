@@ -5,6 +5,7 @@ Repo ini adalah **CDO Tax Agent** — Eastern Indonesia Advertising Tax Practice
 Pembagian kerja (K-008): Managing Partner dan Claude **mengarahkan** (keputusan, desain, analisis laporan, menulis tugas). GPT/Codex dan Hermes **mengerjakan dan mengaudit**, bergantian; yang mengaudit tidak pernah yang mengerjakan. Bahasa kerja: Bahasa Indonesia, waktu WITA.
 
 ## Wajib dibaca sebelum bekerja
+0. `docs/kerangka-kerja-lintas-host.md` — peran, siklus status tugas, format serah-terima, eskalasi.
 1. `alfamart-tax-agent/references/tax-core.md` — misi, gerbang T0–T9, wewenang.
 2. `alfamart-tax-agent/references/seeds-core/cognitive-spatial-thinking.md` — cara berpikir CST (START → FINISH, rotasi sudut pandang, countermodel).
 3. `alfamart-tax-agent/references/seeds-core/runtime-contract.md` dan `run-contract.md` — batas wewenang dan format laporan.
