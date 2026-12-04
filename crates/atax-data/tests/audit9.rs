@@ -87,7 +87,7 @@ fn k2_sha256_hanya_satu_gerbang() {
         db.naikkan_gerbang("P1", gate, b.as_ref(), None).unwrap();
     }
     let sha_x = "a".repeat(64);
-    let s = Persetujuan { oleh: "Managing Partner".into(), tanggal: sekarang_wita().date_naive() };
+    let s = Persetujuan { oleh: "Managing Partner".into(), tanggal: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap() };
     db.naikkan_gerbang("P1", Gerbang::T6, Some(&bukti("bukti_bayar", "B-1234", &sha_x)), Some(&s)).unwrap();
     let err = db.naikkan_gerbang("P1", Gerbang::T7, Some(&bukti("sspd", "S-5678", &sha_x)), None);
     assert!(err.is_err());
