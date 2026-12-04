@@ -80,6 +80,13 @@ fn check(root: &Path, name: &str, status: &str) {
     );
 }
 #[test]
+fn k1_crlf_seed_ditolak() {
+    let t = fixture();
+    let p = t.path().join(CORE).join("example.md");
+    std::fs::write(&p, b"contoh\r\n").unwrap();
+    check(t.path(), "integritas", "FAIL");
+}
+#[test]
 fn k1_hash_dan_daftar() {
     let t = fixture();
     let r = t.path();

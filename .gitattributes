@@ -1,1 +1,3 @@
-alfamart-tax-agent/references/seeds-core/** linguist-vendored
+* text=auto eol=lf
+alfamart-tax-agent/references/seeds-core/** -text linguist-vendored
+*.rs text eol=lf
