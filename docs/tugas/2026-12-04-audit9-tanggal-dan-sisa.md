@@ -1,5 +1,5 @@
 # Tugas: perbaiki temuan audit ke-9 tahap 1
-Status: TERBUKA
+Status: TERBUKA (belum diambil host mana pun)
 Pemilik: Head of Tax Operations · Disarankan untuk: Codex (pembagian beban kredit)
 
 Audit ke-9 (Head of Internal Audit, 4 Des 2026 14:12 WITA) berverdict **CONDITIONAL**: tidak ada jalur gerbang salah, penimpaan data, atau kebocoran nomor pribadi. Temuan 1–2 wajib diperbaiki sebelum tahap 2.
