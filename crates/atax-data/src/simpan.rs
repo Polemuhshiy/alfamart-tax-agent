@@ -61,7 +61,7 @@ impl Db {
             )
             .optional()?
             .and_then(|k| Gerbang::dari_label(&k));
-        periksa_transisi(dari, ke, bukti, setuju)?;
+        periksa_transisi(dari, ke, bukti, setuju, sekarang_wita().date_naive())?;
         if let Some(b) = bukti {
             tx.execute(
                 "INSERT INTO bukti(id,jenis,nomor) VALUES(?1,?2,?3) ON CONFLICT(id) DO NOTHING",

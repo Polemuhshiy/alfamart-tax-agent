@@ -99,18 +99,51 @@ pub enum TolakTransisi {
     Loncat { dari: Option<Gerbang>, ke: Gerbang },
     #[error("gerbang tidak boleh mundur atau tetap")]
     Mundur,
-    #[error("naik ke {g:?} ({l}) wajib ada bukti dokumen", g = .0, l = .0.label())]
+    #[error("naik ke {g:?} ({l}) wajib ada bukti dokumen bernomor (bukan isian seperti '-' atau 'belum')", g = .0, l = .0.label())]
     TanpaBukti(Gerbang),
-    #[error("naik ke {g:?} ({l}) wajib ada persetujuan Managing Partner", g = .0, l = .0.label())]
+    #[error("bukti {jenis:?} tidak cocok untuk {ke:?}; yang diterima: {diterima}")]
+    BuktiTidakCocok { ke: Gerbang, jenis: String, diterima: String },
+    #[error("naik ke {g:?} ({l}) wajib ada persetujuan Managing Partner dengan tanggal yang sudah lewat atau hari ini", g = .0, l = .0.label())]
     TanpaPersetujuan(Gerbang),
 }
 
-/// Aturan: awal hanya T0; naik tepat satu; ke ≥T3 wajib bukti; ke ≥T6 wajib persetujuan.
+impl Gerbang {
+    /// Jenis bukti yang sah untuk naik ke gerbang ini (kosong = tidak wajib bukti).
+    pub fn jenis_bukti(&self) -> &'static [&'static str] {
+        match self {
+            Gerbang::T0 | Gerbang::T1 | Gerbang::T2 => &[],
+            Gerbang::T3 => &["surat", "tanda_terima"],
+            Gerbang::T4 => &["nota"],
+            Gerbang::T5 => &["skpd", "billing", "skpd+billing"],
+            Gerbang::T6 => &["bukti_bayar"],
+            Gerbang::T7 => &["sspd"],
+            Gerbang::T8 => &["resi"],
+            Gerbang::T9 => &["resi", "konfirmasi"],
+        }
+    }
+}
+
+/// Nomor bukti sah: bukan isian kosong/penanda, dan memuat minimal 4 digit.
+pub fn nomor_bukti_sah(nomor: &str) -> bool {
+    let n = nomor.trim().to_lowercase();
+    const PENANDA: [&str; 9] = ["-", "belum", "?", "n/a", "na", "tidak ada", "kosong", "—", "tbd"];
+    !n.is_empty() && !PENANDA.contains(&n.as_str()) && n.chars().filter(|c| c.is_ascii_digit()).count() >= 4
+}
+
+/// Penyetuju yang sah untuk gerbang ≥T6. Identitas belum diautentikasi: ini klaim teks yang tercatat.
+pub fn penyetuju_sah(oleh: &str) -> bool {
+    let o = normal(oleh);
+    o == "managing partner" || o.starts_with("managing partner ")
+}
+
+/// Aturan: awal hanya T0; naik tepat satu; ke ≥T3 wajib bukti bernomor dengan jenis yang cocok;
+/// ke ≥T6 wajib persetujuan Managing Partner bertanggal tidak di masa depan.
 pub fn periksa_transisi(
     dari: Option<Gerbang>,
     ke: Gerbang,
     bukti: Option<&BuktiRef>,
     setuju: Option<&Persetujuan>,
+    hari_ini: chrono::NaiveDate,
 ) -> Result<(), TolakTransisi> {
     match dari {
         None if ke != Gerbang::T0 => return Err(TolakTransisi::Loncat { dari, ke }),
@@ -118,13 +151,21 @@ pub fn periksa_transisi(
         Some(d) if ke.indeks() != d.indeks() + 1 => return Err(TolakTransisi::Loncat { dari, ke }),
         _ => {}
     }
-    let ada_bukti = bukti.is_some_and(|b| !b.nomor.trim().is_empty() && !b.jenis.trim().is_empty());
-    if ke >= Gerbang::T3 && !ada_bukti {
-        return Err(TolakTransisi::TanpaBukti(ke));
+    let diterima = ke.jenis_bukti();
+    if !diterima.is_empty() {
+        let Some(b) = bukti.filter(|b| nomor_bukti_sah(&b.nomor)) else {
+            return Err(TolakTransisi::TanpaBukti(ke));
+        };
+        let jenis = normal(&b.jenis);
+        if !diterima.contains(&jenis.as_str()) {
+            return Err(TolakTransisi::BuktiTidakCocok { ke, jenis: b.jenis.clone(), diterima: diterima.join(", ") });
+        }
     }
-    let ada_setuju = setuju.is_some_and(|s| !s.oleh.trim().is_empty());
-    if ke >= Gerbang::T6 && !ada_setuju {
-        return Err(TolakTransisi::TanpaPersetujuan(ke));
+    if ke >= Gerbang::T6 {
+        let sah = setuju.is_some_and(|s| penyetuju_sah(&s.oleh) && s.tanggal <= hari_ini);
+        if !sah {
+            return Err(TolakTransisi::TanpaPersetujuan(ke));
+        }
     }
     Ok(())
 }

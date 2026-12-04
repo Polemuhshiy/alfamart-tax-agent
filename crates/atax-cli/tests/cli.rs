@@ -22,8 +22,8 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
          INSERT INTO toko(kode,klien) VALUES('R919','ALFAMART');
          INSERT INTO objek(id,toko,jenis) VALUES('R919-PS','R919','PS');
          INSERT INTO pengurusan(id,objek,jenis) VALUES('P1','R919-PS','PJG');").unwrap();
-    let b = BuktiRef { jenis: "nota".into(), nomor: "N1".into() };
     for g in [Gerbang::T0, Gerbang::T1, Gerbang::T2, Gerbang::T3, Gerbang::T4, Gerbang::T5] {
+        let b = BuktiRef { jenis: g.jenis_bukti().first().copied().unwrap_or("").into(), nomor: "003605/2026".into() };
         db.naikkan_gerbang("P1", g, Some(&b), None).unwrap();
     }
     (d, p)
@@ -32,7 +32,7 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
 #[test]
 fn naik_tanpa_persetujuan_keluar_1() {
     let (_d, p) = siap_db_t5();
-    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "billing", "--bukti-nomor", "123"]);
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("persetujuan"));
 }
@@ -40,7 +40,7 @@ fn naik_tanpa_persetujuan_keluar_1() {
 #[test]
 fn naik_dengan_persetujuan_berhasil() {
     let (_d, p) = siap_db_t5();
-    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "billing", "--bukti-nomor", "123",
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001",
         "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
     assert_eq!(o.status.code(), Some(0), "{}", out(&o));
     assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T6));
@@ -87,4 +87,19 @@ fn argumen_salah_keluar_1_bukan_2() {
     assert_eq!(o.status.code(), Some(1));
     let h = atax(&p, &["--help"]);
     assert_eq!(h.status.code(), Some(0));
+}
+
+#[test]
+fn naik_t6_dengan_isian_palsu_ditolak() {
+    for args in [
+        ["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "-", "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"],
+        ["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--disetujui-oleh", "-", "--tanggal", "2026-12-04"],
+        ["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--disetujui-oleh", "Managing Partner", "--tanggal", "2099-01-01"],
+        ["siklus", "naik", "P1", "T6", "--bukti-jenis", "billing", "--bukti-nomor", "47311261201050050", "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"],
+    ] {
+        let (_d, p) = siap_db_t5();
+        let o = atax(&p, &args);
+        assert_eq!(o.status.code(), Some(1), "{args:?}\n{}", out(&o));
+        assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T5));
+    }
 }

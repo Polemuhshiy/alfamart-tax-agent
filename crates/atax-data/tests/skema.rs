@@ -50,10 +50,11 @@ fn gerbang_loncat_ditolak_dan_tidak_tercatat() {
 fn gerbang_t6_butuh_persetujuan_tercatat() {
     let (_d, mut db) = db_baru();
     isi_satu_pengurusan(&mut db);
-    let b = BuktiRef { jenis: "nota".into(), nomor: "N1".into() };
     for g in [Gerbang::T1, Gerbang::T2, Gerbang::T3, Gerbang::T4, Gerbang::T5] {
+        let b = BuktiRef { jenis: g.jenis_bukti().first().copied().unwrap_or("").into(), nomor: "003605/2026".into() };
         db.naikkan_gerbang("P1", g, Some(&b), None).unwrap();
     }
+    let b = BuktiRef { jenis: "bukti_bayar".into(), nomor: "TRF-20261204-0001".into() };
     assert!(db.naikkan_gerbang("P1", Gerbang::T6, Some(&b), None).is_err());
     let s = Persetujuan { oleh: "Managing Partner".into(), tanggal: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap() };
     db.naikkan_gerbang("P1", Gerbang::T6, Some(&b), Some(&s)).unwrap();

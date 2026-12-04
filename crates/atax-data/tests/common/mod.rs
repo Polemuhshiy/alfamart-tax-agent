@@ -149,3 +149,41 @@ pub fn buat_fixture_audit(dir: &Path, status_r919: &str) -> PathBuf {
 pub fn cek_ada(r: &atax_core::RunRecord, nama_mengandung: &str, v: fn(&atax_core::Verdict) -> bool) -> bool {
     r.cek.iter().any(|c| c.nama.contains(nama_mengandung) && v(&c.verdict))
 }
+
+/// Builder umum: Objek kolom [ID, Toko, Jenis, Lebar, Tinggi, Muka, Masa Akhir, Catatan],
+/// Siklus kolom [ID, Objek, Periode, Jenis, Surat, REG, SKPD, Billing, Status, Gerbang]. Angka ditulis sebagai angka.
+pub fn buat_xlsx(dir: &Path, nama: &str, objek: &[[&str; 8]], siklus: &[[&str; 10]]) -> PathBuf {
+    let p = dir.join(nama);
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet().set_name("Wilayah").unwrap();
+    ws.write_row(0, 0, ["Kode Wilayah", "Nama"]).unwrap();
+    ws.write_row(1, 0, ["BRU", "Kabupaten Barru"]).unwrap();
+    let ws = wb.add_worksheet().set_name("Toko").unwrap();
+    ws.write_row(0, 0, ["Kode Toko", "Nama Toko", "Alamat", "Kode Wilayah", "Status Toko"]).unwrap();
+    for (i, k) in ["R900", "R919"].iter().enumerate() {
+        ws.write_row(i as u32 + 1, 0, [*k, "TOKO", "JL", "BRU", "aktif"]).unwrap();
+    }
+    let ws = wb.add_worksheet().set_name("Objek").unwrap();
+    ws.write_row(0, 0, ["ID Objek", "Kode Toko", "Kode Jenis", "Lebar (cm)", "Tinggi (cm)", "Muka", "Masa Berlaku Akhir", "Catatan"]).unwrap();
+    for (r, b) in objek.iter().enumerate() {
+        for (c, v) in b.iter().enumerate() {
+            if v.is_empty() { continue; }
+            let (r, c) = (r as u32 + 1, c as u16);
+            if (3..=5).contains(&c) { if let Ok(f) = v.parse::<f64>() { ws.write(r, c, f).unwrap(); continue; } }
+            ws.write(r, c, *v).unwrap();
+        }
+    }
+    let ws = wb.add_worksheet().set_name("Foto").unwrap();
+    ws.write_row(0, 0, ["ID Objek", "Nama File"]).unwrap();
+    let ws = wb.add_worksheet().set_name("Siklus").unwrap();
+    ws.write_row(0, 0, ["ID Siklus", "ID Objek", "Periode", "Jenis Pengurusan", "No. / File Surat Permohonan", "No. REG Nota", "No. SKPD", "Kode Billing", "Status Siklus", "Gerbang"]).unwrap();
+    for (r, b) in siklus.iter().enumerate() {
+        for (c, v) in b.iter().enumerate() {
+            if !v.is_empty() { ws.write(r as u32 + 1, c as u16, *v).unwrap(); }
+        }
+    }
+    wb.save(&p).unwrap();
+    p
+}
+
+pub const OBJ_OK: [&str; 8] = ["R919-PS", "R919", "PS", "155", "240", "2", "2027-10-25", ""];
