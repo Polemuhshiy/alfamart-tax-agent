@@ -19,7 +19,7 @@ Menutup 6 jalur bobol yang ditemukan auditor + membuat bukti lintas platform. Se
 | 7 | Tes ekspor tidak hanya `#[cfg(unix)]`: bagian non-symlink (tujuan sudah ada, dua proses) jalan di semua OS; bagian symlink tetap unix-only dengan alasan di komentar | `cargo test` di Windows menjalankan tes ekspor non-symlink |
 | 8 | CI GitHub Actions: `cargo test --workspace --no-fail-fast` + `cargo clippy --workspace --all-targets -- -D warnings` di ubuntu-latest dan windows-latest pada setiap PR | link run CI hijau pada HEAD akhir |
 
-| 9 | Setelah sensor v2: `tools/privasi-izin.txt` (T-12) disusutkan — entri yang tidak lagi terdeteksi dihapus, validator keluar 0; sebutkan jumlah izin sebelum→sesudah | `python3 tools/validate_package.py` keluar 0; daftar entri yang tersisa beserta alasan |
+| 9 | Setelah sensor v2: `tools/privasi-izin.txt` (T-12) disusutkan — entri yang tidak lagi terdeteksi dihapus, validator keluar 0; sebutkan jumlah izin sebelum→sesudah | `atax periksa paket` keluar 0; daftar entri yang tersisa beserta alasan |
 
 ## Laporan pelaksana
 ## Laporan audit

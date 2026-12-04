@@ -1,11 +1,11 @@
 # Tugas: validator paket Alfamart Tax Agent (adaptasi validator Seeds)
-ID: T-12 · Status: TERBUKA · Prioritas: sedang
+ID: T-12 · Status: TERBUKA (direvisi K-016: Rust) · Prioritas: sedang
 Pelaksana: codex · Auditor: hermes · Bergantung pada: -
 Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t12-validator
-Berkas yang disentuh: `tools/validate_package.py`, `tools/test_validate_package.py`, `.github/workflows/` (opsional). DILARANG menyunting `alfamart-tax-agent/references/seeds-core/**` (salinan kanonik, lihat PROVENANCE.md).
+Berkas yang disentuh: `crates/atax-cli/src/` (subperintah `atax periksa paket`), modul baru di `crates/atax-core` atau `crates/atax-data` bila perlu, tes Rust, `tools/privasi-izin.txt`. TANPA Python (K-016). DILARANG menyunting `alfamart-tax-agent/references/seeds-core/**` (salinan kanonik, lihat PROVENANCE.md).
 
 ## Tujuan
-Satu perintah (`python3 tools/validate_package.py`) yang membuktikan paket agen utuh dan portabel, meniru pola `seeds-core/scripts/validate_package.py` (cek bernama, PASS/FAIL per cek, keluar ≠0 bila ada FAIL, tidak pernah mengklaim siap produksi).
+Satu perintah Rust (`atax periksa paket [--root <dir>]`) yang membuktikan paket agen utuh dan portabel, meniru pola `seeds-core/scripts/validate_package.py` (acuan saja, tidak dijalankan), memakai sensor `atax-core` yang SAMA — tidak boleh ada implementasi sensor kedua (cek bernama, PASS/FAIL per cek, keluar ≠0 bila ada FAIL, tidak pernah mengklaim siap produksi).
 
 ## Kriteria selesai
 | # | Kriteria (dapat diuji) | Tes/bukti yang wajib ada |
@@ -17,6 +17,8 @@ Satu perintah (`python3 tools/validate_package.py`) yang membuktikan paket agen 
 | 5 | Semua tautan relatif `.md` di SKILL.md, AGENTS.md, README.md, docs/ menunjuk berkas yang ada | tes: tautan mati → FAIL |
 | 6 | (direvisi K-014) Tidak ada data asli: tidak ada `.xlsx/.xls/.pdf/.jpg/.png/.db` di luar `tests/fixtures/`. Sensor deret ≥9 digit dijalankan pada berkas teks KECUALI: `alfamart-tax-agent/references/seeds-core/**` (sudah dijamin hash K1), `Cargo.lock`, `crates/**/tests/**`, `tests/**` (data sintetis sengaja). Token heksadesimal maksimal ≥32 karakter (sha256/sha1/md5) dilewati. Temuan lain harus 0, atau tercantum di `tools/privasi-izin.txt` sebagai `path:baris:alasan` — entri basi (baris tak lagi cocok) = FAIL; setiap entri baru wajib disebut di Laporan pelaksana untuk disetujui auditor | tes: angka 10 digit di docs sementara → FAIL; sha256 di PROVENANCE → lulus; entri izin basi → FAIL; repo asli → 0 temuan tak berizin |
 | 7 | Keluaran JSON `{check,status,detail}` + ringkasan; kode keluar 0 hanya bila semua PASS; kata "siap produksi"/"live" tidak pernah dicetak | tes menjalankan pada repo asli → kode 0 |
+
+Acuan logika dan kasus uji: draf PR #2 (Python) — tidak digabung; porting kasus uji K1–K7 ke Rust.
 
 ## Laporan pelaksana
 ## Laporan audit
