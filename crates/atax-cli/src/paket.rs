@@ -86,7 +86,7 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
         return Err("manifest hash kosong".into());
     }
     for p in files {
-        let mut components = p.components();
+        let mut components = p.components().filter(|c| !matches!(c, std::path::Component::CurDir));
         let is_core = ["alfamart-tax-agent", "references", "seeds-core"]
             .iter()
             .all(|want| components.next().is_some_and(|got| got.as_os_str() == *want));
