@@ -86,7 +86,7 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
     if expected.is_empty() {
         return Err("manifest hash kosong".into());
     }
-    for p in files.iter().filter(|p| p.starts_with(CORE)) {
+    for p in files.iter().filter(|p| p.to_string_lossy().replace('\\', "/").starts_with(CORE)) {
         let n = p
             .strip_prefix(CORE)
             .unwrap()
@@ -301,10 +301,10 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
             }
             continue;
         }
-        if p.starts_with(CORE)
+        if name.starts_with("alfamart-tax-agent/references/seeds-core/")
             || name == "Cargo.lock"
-            || p.starts_with("tests")
-            || (p.starts_with("crates") && parts[..parts.len() - 1].contains(&"tests"))
+            || name.starts_with("tests/")
+            || (name.starts_with("crates/") && parts[..parts.len() - 1].contains(&"tests"))
         {
             continue;
         }
