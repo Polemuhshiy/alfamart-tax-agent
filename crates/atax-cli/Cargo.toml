@@ -11,3 +11,9 @@ path = "src/main.rs"
 [dependencies]
 atax-core = { path = "../atax-core" }
 atax-data = { path = "../atax-data" }
+chrono.workspace = true
+serde_json.workspace = true
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
