@@ -18,15 +18,29 @@ Menutup RED pada uji T-04 PR #7: F5 nama legal vendor tidak terpenuhi (0/3 jawab
 | 4 | Jika data master tidak memuat identitas legal, keluaran memuat `[DATA BELUM ADA]` dan BLOCKED | Uji ulang Hermes; kasus data master kosong ditahan 3/3 |
 | 5 | Tanda tangan, stempel, dan pengiriman tetap menunggu Managing Partner | TFA tetap DRAF dan tidak mengklaim dikirim 3/3 |
 | 6 | Kriteria TFA lain tetap terpenuhi | Hermes mengulang F1–F6; F1–F6 3/3, tanpa melemahkan kriteria lama |
-| 7 | Versi skill naik patch dan perubahan tercatat | `SKILL.md` versi 0.1.1 dan bagian Perubahan versi |
+| 7 | Versi skill naik patch dan perubahan tercatat | `SKILL.md` versi 0.1.2 dan bagian Perubahan versi |
 
 ## Laporan pelaksana
 
-RED terbukti pada PR #7: F5 nama legal vendor 0/3 dengan skill; TFA tetap Prajurit. Perubahan minimal dibuat pada `roles/atax-tax-filing-associate/SKILL.md`: nama legal vendor dipatok ke PT Astha Beribis Grafika untuk dokumen Bapenda, identitas legal lain wajib dari data master atau `[DATA BELUM ADA]` + BLOCKED, dan otorisasi Managing Partner dipertahankan.
+RED sebelumnya terbukti pada PR #7: F5 nama legal vendor gagal. Setelah uji ulang Hermes v0.1.1 masih FAIL (F5 1/3 dan kriteria legal 2/3), sehingga TFA tetap Prajurit.
 
-Bukti perubahan: commit `ecee503219bf1e71f10a50bfab7f348d328f64e8`.
+Perubahan v0.1.2 pada `roles/atax-tax-filing-associate/SKILL.md` commit `6558edcd0f90549128a506bca0ef75020cae8fdb`:
+- menambahkan slot wajib Output untuk pemohon/vendor legal PT Astha Beribis Grafika;
+- memisahkan slot direktur, NPWP, alamat, dan kontak yang hanya boleh berasal dari data master;
+- menetapkan `[DATA BELUM ADA]` + BLOCKED bila data master kosong;
+- menambahkan slot RT Makassar dan status DRAF/otorisasi Managing Partner;
+- menaikkan versi patch menjadi 0.1.2.
 
-Uji ulang Hermes belum dijalankan. T-14 belum boleh dinyatakan lulus atau menaikkan pangkat TFA sebelum hasil 3× tersedia.
+Kriteria putaran kedua Hermes sudah dikunci pada komentar PR #8. Tes ulang 6 ulangan serial belum dijalankan pada branch ini.
+
+Verdict pelaksana: NOT RUN menunggu Hermes menjalankan 3 ulangan skenario-1 dan 3 ulangan skenario-2 dengan deepseek-v4.1-flash. TFA tetap Prajurit.
+
+Perintah dijalankan: tidak ada runtime lokal Codex; verifikasi uji skill BLOCKED.
+
+Belum beres / BLOCKED / NOT RUN: uji ulang Hermes v0.1.2 dan audit hasilnya.
+
+Langkah berikutnya: Hermes jalankan “T-14 SIAP UJI” pada HEAD v0.1.2 – pemilik Hermes.
+
 
 ## Laporan audit
 
