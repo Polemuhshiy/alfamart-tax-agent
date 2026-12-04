@@ -89,6 +89,35 @@ fn batal_tidak_bisa_dibuka_lewat_impor_ulang() {
 }
 
 #[test]
+fn k5_impor_status_samping_mempertahankan_gerbang_berbukti() {
+    let sid = "R919-PS/2026-2027";
+    for status in ["Batal", "Tertahan"] {
+        let d = tempfile::tempdir().unwrap();
+        let mut db = db_baru(d.path());
+        let mut baris = sik(status, "NOTA-1234", "", "");
+        baris[9] = "T4";
+        let xlsx = buat_xlsx(d.path(), "samping.xlsx", &[OBJ_OK], &[baris]);
+        impor_base(&mut db, &xlsx, "ALFAMART").unwrap();
+
+        let catatan: (String, Option<String>, String, String, String, String) = db.conn().query_row(
+            "SELECT p.status_samping, l.dari, l.ke, l.sumber, l.bukti_jenis, l.bukti_nomor
+             FROM pengurusan p JOIN gerbang_log l ON l.pengurusan=p.id WHERE p.id=?1",
+            [sid],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+        ).unwrap();
+        assert_eq!(
+            catatan,
+            (status.into(), Some("T0".into()), "T4".into(), "impor".into(), "nota".into(), "NOTA-1234".into()),
+        );
+
+        let bukti = BuktiRef { jenis: "billing".into(), nomor: "BILL-5678".into(), berkas: None };
+        let galat = db.naikkan_gerbang(sid, Gerbang::T5, Some(&bukti), None).unwrap_err();
+        assert!(matches!(galat, DataError::Format(pesan) if pesan.contains(status)));
+        assert_eq!(db.gerbang_terakhir(sid).unwrap(), Some(Gerbang::T4));
+    }
+}
+
+#[test]
 fn sensor_berbagai_format() {
     for t in ["HP081234567890", "norek 1234567890", "No.Rek:9876543210", "BRI a/n Budi 0123456789", "wa +62 812 3456 7890", "0812-3456-7890"] {
         let (s, kena) = sensor(t);

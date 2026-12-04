@@ -92,6 +92,7 @@ name = "atax-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "regex",
  "serde",
  "sha2",
  "thiserror",
