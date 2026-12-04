@@ -1,0 +1,8 @@
+[package]
+name = "atax-data"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+atax-core = { path = "../atax-core" }

@@ -1,0 +1,13 @@
+[package]
+name = "atax-cli"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "atax"
+path = "src/main.rs"
+
+[dependencies]
+atax-core = { path = "../atax-core" }
+atax-data = { path = "../atax-data" }
