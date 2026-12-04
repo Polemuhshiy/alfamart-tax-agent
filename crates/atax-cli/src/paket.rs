@@ -197,12 +197,13 @@ fn tautan(root: &Path, files: &[PathBuf]) -> Hasil {
             let path = percent_encoding::percent_decode_str(url)
                 .decode_utf8()
                 .map_err(|_| "tautan tidak valid")?;
-            let target = root.join(p.parent().unwrap()).join(path.as_ref()).canonicalize();
-            let inside = target.as_ref().is_ok_and(|t| {
-                let clean = |x: &Path| PathBuf::from(x.to_string_lossy().trim_start_matches(r"\\?\\"));
-                clean(t).starts_with(clean(root)) && t.is_file()
-            });
-            if path.to_lowercase().ends_with(".md") && !inside {
+            if path.to_lowercase().ends_with(".md")
+                && !root
+                    .join(p.parent().unwrap())
+                    .join(path.as_ref())
+                    .canonicalize()
+                    .is_ok_and(|t| t.starts_with(root) && t.is_file())
+            {
                 errs.push(p.display().to_string());
             }
         }
