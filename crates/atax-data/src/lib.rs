@@ -1,6 +1,8 @@
 pub mod skema;
+pub mod impor;
 pub mod simpan;
 
+pub use impor::impor_base;
 pub use simpan::Db;
 
 #[derive(Debug, thiserror::Error)]
