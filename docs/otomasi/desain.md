@@ -1,4 +1,4 @@
-# Otomasi sinyal lintas host — CDO Tax Agent (K-009, diperbarui K-010)
+# Otomasi sinyal lintas host — Alfamart Tax Agent (K-009, diperbarui K-010)
 
 **K-010:** pengatur awal adalah Hermes (cron di laptop, `gh` dengan akun Managing Partner) — menjalankan tabel sinyal di bawah tanpa dispatcher. Dispatcher GitHub Actions (T-01) ditunda. Data asli di Google Drive Managing Partner, dibaca Hermes lewat Google Drive for desktop; tidak pernah masuk repo.
 

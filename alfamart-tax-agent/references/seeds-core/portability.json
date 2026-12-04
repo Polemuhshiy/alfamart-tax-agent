@@ -1,0 +1,33 @@
+{
+  "version": "2.3.0-rc.7",
+  "canonical": "2.0.0",
+  "active_policy": "All Markdown files are active/reachable reading references; no relative Markdown-link exceptions",
+  "archive_policy": "TXT archives are exact RC4 bytes for provenance only; never default runtime input",
+  "archives": {
+    "archives/seeds-v2-source.txt": {
+      "sha256": "69087399a2c2d21374c799c863878c7fd5ad83f91ba4acf2b9b8bb5bd13aa642",
+      "role": "immutable provenance data; original repository-relative links are not runtime dependencies"
+    },
+    "archives/engineering-v1-source.txt": {
+      "sha256": "adfe1d4d8059472e363881b6934555bea95c181ea4685cd7871807b69d526997",
+      "role": "immutable provenance data; original repository-relative links are not runtime dependencies"
+    }
+  },
+  "portable_copies": {
+    "references/canonical-seeds.md": "archives/seeds-v2-source.txt",
+    "references/canonical-engineering.md": "archives/engineering-v1-source.txt"
+  },
+  "native_hermes_installation": "NOT RUN",
+  "runtime_contract": "references/runtime-contract.md",
+  "adapters": {
+    "openai": "references/openai-runtime.md",
+    "claude": "references/claude-runtime.md",
+    "hermes": "references/hermes-runtime.md"
+  },
+  "adapter_selection": "host runtime, not model provider",
+  "native_runtime_acceptance": {
+    "openai": "NOT RUN for RC7",
+    "claude": "NOT RUN for RC7",
+    "hermes": "NOT RUN for RC7"
+  }
+}

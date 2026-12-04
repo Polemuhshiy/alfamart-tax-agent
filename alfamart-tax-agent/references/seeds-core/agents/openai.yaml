@@ -1,0 +1,14 @@
+interface:
+  display_name: Teraphy Seeds
+  short_description: Shared Teraphy core with host-specific adapters
+  default_prompt: Use $teraphy-seeds to select the actual host adapter and relevant
+    modules, perform the authorized task and hand off verified results.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

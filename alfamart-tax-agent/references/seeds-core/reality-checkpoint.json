@@ -1,0 +1,52 @@
+{
+  "observed_at": "2026-11-28T01:44:00+08:00",
+  "kind": "historical audit receipt; refresh before use",
+  "repository": "Polemuhshiy/teraphy-web-platform",
+  "main_sha": "df53fa660170402c67f4d66d79288ac4f16b7421",
+  "production": {
+    "sha": "df53fa660170402c67f4d66d79288ac4f16b7421",
+    "state": "READY",
+    "deployment_id": "dpl_Cgyg16D4BLRwWXcpo6h26D3gURE5",
+    "aliases": [
+      "teraphy.id",
+      "www.teraphy.id"
+    ]
+  },
+  "http": [
+    {
+      "path": "/",
+      "status": 200,
+      "html": true
+    },
+    {
+      "path": "/labs",
+      "status": 200,
+      "html": true
+    },
+    {
+      "path": "/lens",
+      "status": 200,
+      "html": true
+    }
+  ],
+  "security": {
+    "pr": 272,
+    "head": "dbf4d915cc98d57e50cbe58649c995ccb184bd89",
+    "draft": true,
+    "local_auth_workflow": "success",
+    "production_integrity": "skipped",
+    "current_live_security_preflight": "NOT RUN",
+    "production_migration": "NOT RUN"
+  },
+  "ui": {
+    "pr": 293,
+    "head": "44ea3869ed0d72e31f226ed68fce0b6dc8d51b9e",
+    "build_workflow": "success",
+    "public_chrome_workflow": "success",
+    "screenshots_reviewed": "NOT RUN",
+    "merged_this_run": false
+  },
+  "live_visual_qa": "NOT RUN",
+  "comparative_benchmark": "NOT RUN",
+  "platform_mutations": false
+}

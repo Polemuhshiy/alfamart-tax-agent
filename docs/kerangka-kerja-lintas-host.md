@@ -1,4 +1,4 @@
-# Kerangka kerja lintas host — CDO Tax Agent
+# Kerangka kerja lintas host — Alfamart Tax Agent
 Status: BERLAKU (K-009, 4 Des 2026 19:41 WITA) · Dasar: Tax.Core, CST, run contract Seeds, K-008
 
 ## 1. Peran

@@ -1,13 +1,13 @@
-# AGENTS.md — CDO Tax Agent: aturan untuk semua agen (Claude, GPT/Codex, Hermes)
+# AGENTS.md — Alfamart Tax Agent: aturan untuk semua agen (Claude, GPT/Codex, Hermes)
 
-Repo ini adalah **CDO Tax Agent** — Eastern Indonesia Advertising Tax Practice milik Chief Digital Office (CDO) Air Karst; multi-klien, klien pertama Alfamart.
+Repo ini adalah **Alfamart Tax Agent** — agen dan skill pajak reklame (Eastern Indonesia Advertising Tax Practice, Air Karst), klien pertama Alfamart. CDO (kantor digital) dibangun di repo terpisah setelah agen dan skill di sini layak pakai (K-011).
 
-Pembagian kerja (K-008): Managing Partner dan Claude **mengarahkan** (keputusan, desain, analisis laporan, menulis tugas). GPT/Codex dan Hermes **mengerjakan dan mengaudit**, bergantian; yang mengaudit tidak pernah yang mengerjakan. Bahasa kerja: Bahasa Indonesia, waktu WITA.
+Pembagian kerja (K-008, nama produk diubah oleh K-011): Managing Partner dan Claude **mengarahkan** (keputusan, desain, analisis laporan, menulis tugas). GPT/Codex dan Hermes **mengerjakan dan mengaudit**, bergantian; yang mengaudit tidak pernah yang mengerjakan. Bahasa kerja: Bahasa Indonesia, waktu WITA.
 
 ## Wajib dibaca sebelum bekerja
 0. `docs/kerangka-kerja-lintas-host.md` — peran, siklus status tugas, format serah-terima, eskalasi.
 1. `alfamart-tax-agent/references/tax-core.md` — misi, gerbang T0–T9, wewenang.
-2. `alfamart-tax-agent/references/seeds-core/cognitive-spatial-thinking.md` — cara berpikir CST (START → FINISH, rotasi sudut pandang, countermodel).
+2. `alfamart-tax-agent/references/seeds-core/cognitive-spatial-thinking.md` — cara berpikir CST; penerapannya untuk pajak di `tax-core.md` §CST. Runtime per host: `seeds-core/hermes-runtime.md`, `openai-runtime.md`, `claude-runtime.md`.
 3. `alfamart-tax-agent/references/seeds-core/runtime-contract.md` dan `run-contract.md` — batas wewenang dan format laporan.
 4. `docs/specs/2026-12-04-alfamart-tax-agent-rust-design.md` — desain; `docs/register-keputusan.md` — keputusan yang sudah diambil.
 

@@ -1,4 +1,4 @@
-# Serah-terima — CDO Tax Agent — 4 Desember 2026, 19:20 WITA
+# Serah-terima — Alfamart Tax Agent — 4 Desember 2026, 19:20 WITA
 
 Untuk agen berikutnya (GPT/Codex, Hermes, Claude). Baca `AGENTS.md` dulu.
 
@@ -16,7 +16,7 @@ Ikuti **docs/RENCANA-PRODUKSI.md** (T-01 … T-11) dan **docs/otomasi/desain.md*
 ## Antrian lama (urut)
 0. Peran: Managing Partner + Claude mengarahkan dan menganalisis laporan; GPT/Codex dan Hermes mengerjakan dan mengaudit bergantian (K-008).
 1. Tugas audit-9 (di `docs/tugas/`) → lalu audit ulang oleh host yang TIDAK mengerjakannya. Bila PASS/CONDITIONAL tanpa temuan sedang → tahap 1 selesai.
-1b. Ganti nama produk menjadi CDO Tax Agent — `docs/tugas/2026-12-04-ganti-nama-cdo-tax-agent.md`.
+1b. Ganti nama produk menjadi Alfamart Tax Agent — `docs/tugas/2026-12-04-ganti-nama-cdo-tax-agent.md`.
 2. Tahap 2 — Engagement Intake Associate: uji skill dulu (skenario baseline vs dengan skill, ≥3 ulangan, kriteria ditetapkan sebelum uji) sampai Bintara, lalu `atax spk impor` untuk SPK 2025/2026 (14 sheet wilayah, warna baris hijau/kuning/merah).
 3. Tahap 3 — Tax Payment & Assessment Officer: total Barru harus Rp 4.660.875; selisih Rp 1.215.000 tetap SELISIH.
 

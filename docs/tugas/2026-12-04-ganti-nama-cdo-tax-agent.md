@@ -1,5 +1,5 @@
 # Tugas: ganti nama produk menjadi CDO Tax Agent (K-008)
-Status: TERBUKA (belum diambil host mana pun)
+Status: DIBATALKAN (K-011) — produk tetap Alfamart Tax Agent; CDO di repo terpisah nanti.
 Dikerjakan sesudah tugas audit-9 selesai digabung, agar tidak bentrok.
 
 Nama baru: **CDO Tax Agent**. Alfamart tetap disebut sebagai klien pertama, bukan nama produk.

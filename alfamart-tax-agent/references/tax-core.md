@@ -38,3 +38,17 @@ Kosakata status sama dengan Seeds: PASS, FAIL, BLOCKED, NOT RUN, CONDITIONAL, N/
 
 ## Jabatan
 Setiap jabatan punya skill sendiri (`atax-<jabatan>`), daftar lengkap di SKILL.md. Sama seperti Seeds, jabatan adalah tanggung jawab dalam satu kerangka: Tax Quality Assurance Manager memverifikasi, jabatan pelaksana menyiapkan, Head of Tax Operations mengoordinasi, Head of Internal Audit memberi asurans independen kepada Managing Partner.
+
+## CST untuk pajak reklame (penerapan resmi, K-011)
+Cognitive Spatial Thinking dari Seeds diterapkan pada setiap tugas dengan bobot sesuai risiko:
+
+| Operasi CST | Penerapan |
+|---|---|
+| START → FINISH (mundur) | FINISH = SSPD + arsip lengkap per objek (T9); runut prasyarat mundur sampai SPK (T0). |
+| PLACE | Simpul: klien, toko, objek, SPK, Bapenda/unit, nota, SKPD/billing, bukti bayar, SSPD. Tandai relasi yang belum diketahui. |
+| ROTATE | Minimal dua: klien (Alfamart), Bapenda, auditor (lini 3), Managing Partner. |
+| LAYER | Data, uang, regulasi (perda/perkada per daerah), waktu (14 hari, jatuh tempo, denda), data pribadi. |
+| SCALE / ZOOM | Objek → toko → kabupaten/kota → Indonesia Timur. Total daerah tidak membuktikan kebenaran per objek, dan sebaliknya. |
+| TIME / SIMULATE | Jatuh tempo, keterlambatan, denda, tahun pajak berikutnya, pemulihan bila salah bayar. |
+| COUNTERMODEL | Apa yang membuat angka ini salah: ukuran, objek ganda, tarif berubah, kode toko keliru, NJOP/zona beda. |
+| VALIDATE | Gerbang naik hanya dengan bukti dokumen; kurang bukti → CONDITIONAL/BLOCKED, tidak pernah PASS paksa. |
