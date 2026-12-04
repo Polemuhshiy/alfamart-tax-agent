@@ -75,13 +75,20 @@ fn k2_sha256_hanya_satu_gerbang() {
     let d = tempfile::tempdir().unwrap();
     let mut db = db_baru(d.path());
     siklus(&db);
-    let sha = "a".repeat(64);
-    let bukti = |jenis: &str, nomor: &str| BuktiRef { jenis: jenis.into(), nomor: nomor.into(), berkas: Some(sha.clone()) };
-    for (gate, jenis, nomor) in [(Gerbang::T0, "", ""), (Gerbang::T1, "", ""), (Gerbang::T2, "", ""), (Gerbang::T3, "surat", "S-1234"), (Gerbang::T4, "nota", "N-1234"), (Gerbang::T5, "skpd", "K-1234"), (Gerbang::T6, "bukti_bayar", "B-1234")] {
-        let b = if jenis.is_empty() { None } else { Some(bukti(jenis, nomor)) };
+    let bukti = |jenis: &str, nomor: &str, sha: &str| BuktiRef {
+        jenis: jenis.into(), nomor: nomor.into(), berkas: Some(sha.into())
+    };
+    for (gate, jenis, nomor) in [
+        (Gerbang::T0, "", ""), (Gerbang::T1, "", ""), (Gerbang::T2, "", ""),
+        (Gerbang::T3, "surat", "S-1234"), (Gerbang::T4, "nota", "N-1234"),
+        (Gerbang::T5, "skpd", "K-1234"),
+    ] {
+        let b = if jenis.is_empty() { None } else { Some(bukti(jenis, nomor, &format!("{gate:?}"))) };
         db.naikkan_gerbang("P1", gate, b.as_ref(), None).unwrap();
     }
-    let err = db.naikkan_gerbang("P1", Gerbang::T7, Some(&bukti("sspd", "S-5678")), None);
+    let sha_x = "a".repeat(64);
+    db.naikkan_gerbang("P1", Gerbang::T6, Some(&bukti("bukti_bayar", "B-1234", &sha_x)), None).unwrap();
+    let err = db.naikkan_gerbang("P1", Gerbang::T7, Some(&bukti("sspd", "S-5678", &sha_x)), None);
     assert!(err.is_err());
     assert_eq!(db.gerbang_terakhir("P1").unwrap(), Some(Gerbang::T6));
 }
