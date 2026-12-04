@@ -113,7 +113,7 @@ impl Baris<'_> {
                     return Ok(None);
                 }
                 // seluruh teks harus tanggal; jam ISO ("2026-01-01T00:00:00") boleh
-                let utama = t.split_once('T').filter(|(d, jam)| d.len() == 10 && jam.chars().all(|c| c.is_ascii_digit() || c == ':' || c == '.')).map(|(d, _)| d).unwrap_or(t);
+                let utama = t.split_once('T').filter(|(d, jam)| d.len() == 10 && !jam.is_empty() && jam.chars().all(|c| c.is_ascii_digit() || c == ':' || c == '.')).map(|(d, _)| d).unwrap_or(t);
                 for f in ["%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"] {
                     if let Ok(d) = NaiveDate::parse_from_str(utama, f) {
                         return Ok(Some(d));
@@ -127,13 +127,14 @@ impl Baris<'_> {
 }
 
 /// Sensor nomor panjang di teks bebas (HP, rekening, identitas). Daftar putih: sebuah deret
-/// berakhir hanya di huruf atau baris baru; tanda baca/spasi apa pun di antara angka tidak memutus deret.
+/// berakhir hanya di huruf ASCII atau baris baru; tanda baca/spasi apa pun di antara angka tidak memutus deret.
 /// Deret dengan ≥9 digit (angka skrip apa pun, termasuk fullwidth) diganti "[disensor]".
 /// Akibatnya dua tanggal yang hanya dipisah tanda baca ikut tersensor — sengaja, privasi didahulukan.
 pub fn sensor(t: &str) -> (String, bool) {
     let ch: Vec<char> = t.chars().collect();
     let digit = |c: char| c.is_numeric();
-    let pemutus = |c: char| c.is_alphabetic() || c == '\n' || c == '\r';
+    // hanya huruf ASCII dan baris baru yang memutus deret; karakter lain (termasuk huruf non-ASCII yang mirip spasi) tidak
+    let pemutus = |c: char| c.is_ascii_alphabetic() || c == '\n' || c == '\r';
     let mut out = String::new();
     let mut kena = false;
     let mut i = 0;
@@ -167,6 +168,20 @@ pub fn sensor(t: &str) -> (String, bool) {
         i = akhir + 1;
     }
     (out, kena)
+}
+
+/// Kode/ID baku: huruf besar ASCII, angka, '-' atau '/'; diawali dan diakhiri huruf/angka;
+/// tanpa '--' atau '//'; tidak memuat nomor panjang (≥9 digit berturut, mis. HP).
+pub fn kode_baku(k: &str) -> bool {
+    let ok_char = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-' || c == '/';
+    let ujung = |c: Option<char>| c.is_some_and(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+    !k.is_empty()
+        && k.chars().all(ok_char)
+        && ujung(k.chars().next())
+        && ujung(k.chars().last())
+        && !k.contains("--")
+        && !k.contains("//")
+        && !k.split(|c: char| !c.is_ascii_digit()).any(|d| d.len() >= 9)
 }
 
 /// Berkas bukti (≥T6) harus dokumen nyata: PDF, JPEG atau PNG, minimal 1 KB. Mengembalikan sha256.
@@ -258,6 +273,9 @@ fn serial_ke_tanggal(f: f64) -> Option<NaiveDate> {
 
 /// Impor base data. Baris bermasalah tidak disimpan dan dilaporkan sebagai cek per baris.
 pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, DataError> {
+    if !kode_baku(klien) || klien.contains('/') {
+        return Err(DataError::Format(format!("kode klien tidak baku: {:?} (huruf besar, angka, '-')", sensor(klien).0)));
+    }
     let mut run = RunRecord::baru("Tax.Data");
     run.input.push((path.display().to_string(), sha256_file(path)?));
 
@@ -297,6 +315,10 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             continue;
         };
         let nama_w = format!("wilayah {kode}");
+        if !kode_baku(&kode) || kode.contains('/') {
+            run.tambah(&nama_w, "kode wilayah baku", "kode wilayah tidak baku", Verdict::Fail);
+            continue;
+        }
         let rentang = |judul: &str, min: f64, maks: f64, bulat: bool| -> Result<Option<f64>, String> {
             match b.angka_ketat(judul)? {
                 Some(f) if f < min || f > maks => Err(format!("{judul} di luar rentang {min}–{maks}: {f}")),
@@ -341,7 +363,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             }
             continue;
         };
-        if !kode.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-') {
+        if !kode_baku(&kode) || kode.contains('/') {
             run.tambah(&format!("toko {kode}"), "kode toko huruf besar/angka/-", "kode toko tidak baku", Verdict::Fail);
             continue;
         }
@@ -430,6 +452,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
                 Ok(Some(f)) if f < 1.0 => salah = Some(format!("{judul} harus ≥ 1: {f}")),
                 Ok(Some(f)) if f > 10_000.0 => salah = Some(format!("{judul} tidak masuk akal (> 10.000): {f}")),
                 Ok(Some(f)) if k == 2 && f.fract() != 0.0 => salah = Some(format!("Muka harus bilangan bulat: {f}")),
+                Ok(Some(f)) if k == 2 && f > 20.0 => salah = Some(format!("Muka tidak masuk akal (> 20): {f}")),
                 Ok(Some(f)) if (f - f.round()).abs() > 0.01 => salah = Some(format!("{judul} bukan cm bulat: {f}")),
                 Ok(Some(f)) => ukuran[k] = Some(f.round() as i64),
                 Ok(None) => {}
@@ -560,6 +583,10 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             continue;
         };
         let nama = format!("siklus {sid}");
+        if !kode_baku(&sid) {
+            run.tambah(&nama, "ID siklus baku", "ID siklus tidak baku (huruf besar, angka, '-', '/')", Verdict::Fail);
+            continue;
+        }
         if !sudah_sik.insert(sid.clone()) {
             run.tambah(&nama, "ID unik", &format!("ID ganda di baris {}; baris ini diabaikan", i + 2), Verdict::Fail);
             continue;
@@ -574,7 +601,14 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         // Status Siklus berisi gerbang ATAU status samping; untuk status samping, gerbang dari kolom "Gerbang".
         let samping = StatusSamping::dari_label(&status_teks);
         let gerbang_kolom = b.teks("Gerbang");
-        if samping.is_some() && gerbang_kolom.as_deref().is_some_and(|g| Gerbang::dari_label(g).is_none()) {
+        let status_gerbang = Gerbang::dari_label(&status_teks);
+        if let (Some(gk), Some(sg)) = (gerbang_kolom.as_deref().and_then(Gerbang::dari_label), status_gerbang) {
+            if gk != sg {
+                run.tambah(&nama, "kolom Gerbang = Status Siklus", &format!("Gerbang {gk:?} tidak cocok dengan status {}", sg.label()), Verdict::Fail);
+                continue;
+            }
+        }
+        if gerbang_kolom.as_deref().is_some_and(|g| Gerbang::dari_label(g).is_none()) {
             run.tambah(&nama, "kolom Gerbang T0–T9", &format!("gerbang {:?} tidak dikenal", gerbang_kolom.unwrap_or_default()), Verdict::Fail);
             continue;
         }
@@ -691,8 +725,21 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         }
         n_sik += 1;
         if let (Some(dc), None) = (dicapai, gerbang_lama) {
-            for (jenis_b, no) in [("surat", &surat), ("nota", &reg), ("skpd", &skpd), ("billing", &billing)] {
+            // hanya bukti yang benar-benar dipakai untuk gerbang yang dicapai, dalam bentuk baku
+            let t3_lewat_nota = surat.is_none() && dc >= Gerbang::T3;
+            let dipakai: Vec<(&str, &Option<String>)> = [
+                ("surat", &surat, dc >= Gerbang::T3 && !t3_lewat_nota),
+                ("nota", &reg, dc >= Gerbang::T4 || (dc == Gerbang::T3 && t3_lewat_nota)),
+                ("skpd", &skpd, dc >= Gerbang::T5),
+                ("billing", &billing, dc >= Gerbang::T5),
+            ]
+            .into_iter()
+            .filter(|(_, _, pakai)| *pakai)
+            .map(|(j, n, _)| (j, n))
+            .collect();
+            for (jenis_b, no) in &dipakai {
                 if let Some(n) = no {
+                    let n = n.trim().to_uppercase();
                     tx.execute(
                         "INSERT INTO bukti(id,jenis,nomor) VALUES(?1,?2,?3) ON CONFLICT(id) DO NOTHING",
                         params![format!("{jenis_b}:{n}"), jenis_b, n],
@@ -701,6 +748,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             }
             let (bj, bn) = bukti_untuk(dc).unwrap_or((None, None));
             let (bj, bn) = if bj.is_none() && dc == Gerbang::T3 { (Some("nota".to_string()), reg.clone()) } else { (bj, bn) };
+            let bn = bn.map(|n| n.trim().to_uppercase());
             tx.execute(
                 "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,NULL,?2,?3,?4,?5,'impor')",
                 params![sid, format!("{dc:?}"), sekarang_wita().to_rfc3339(), bj, bn],

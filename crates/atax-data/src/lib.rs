@@ -4,7 +4,7 @@ pub mod impor;
 pub mod simpan;
 
 pub use ekspor::ekspor_xlsx;
-pub use impor::{impor_base, periksa_berkas, sensor};
+pub use impor::{impor_base, kode_baku, periksa_berkas, sensor};
 pub use simpan::Db;
 
 #[derive(Debug, thiserror::Error)]
