@@ -271,8 +271,8 @@ fn teks(bytes: &[u8]) -> Result<Option<String>, String> {
             .map_err(|_| "UTF-16 rusak".into());
     }
     match std::str::from_utf8(bytes) {
+        Ok(s) if s.contains('\\0') => Err("teks mengandung NUL".into()),
         Ok(s) => Ok(Some(s.to_owned())),
-        Err(_) if bytes.contains(&0) => Ok(None),
         Err(_) => Err("encoding teks tidak didukung".into()),
     }
 }
@@ -288,7 +288,7 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
             .and_then(|v| v.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        if ["xlsx", "xls", "pdf", "jpg", "png", "db"].contains(&ext.as_str()) {
+        if ["xlsx", "xls", "pdf", "jpg", "png", "db", "docx", "doc", "xlsm", "pptx", "csv", "zip", "rar", "7z"].contains(&ext.as_str()) {
             if !parts[..parts.len() - 1]
                 .windows(2)
                 .any(|v| v == ["tests", "fixtures"])
@@ -309,7 +309,7 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
         for (i, line) in body.lines().enumerate() {
             let filtered = token.replace_all(line, |c: &regex::Captures<'_>| {
                 let s = &c[0];
-                if s.len() >= 32 && s.bytes().all(|b| b.is_ascii_hexdigit()) {
+                if s.len() >= 32 && s.bytes().all(|b| b.is_ascii_hexdigit()) && s.bytes().any(|b| matches!(b, b'a'..=b'f' | b'A'..=b'F')) {
                     "HASH".to_string()
                 } else {
                     s.to_owned()
