@@ -1,6 +1,6 @@
 mod common;
 use atax_core::{BuktiRef, Gerbang, Persetujuan, Verdict};
-use atax_data::{ekspor_xlsx, impor_base, Db};
+use atax_data::{ekspor_xlsx, impor_base, DataError, Db};
 use common::db_baru;
 use std::path::Path;
 
