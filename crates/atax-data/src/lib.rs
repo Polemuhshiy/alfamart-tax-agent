@@ -1,7 +1,9 @@
 pub mod skema;
+pub mod ekspor;
 pub mod impor;
 pub mod simpan;
 
+pub use ekspor::ekspor_xlsx;
 pub use impor::impor_base;
 pub use simpan::Db;
 
