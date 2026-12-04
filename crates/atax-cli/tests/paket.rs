@@ -216,3 +216,12 @@ fn k6_lingkup_k014() {
     check(t.path(), "privasi", "FAIL");
 }
 
+
+#[test]
+fn debug_hash_lines() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let src = fs::read_to_string(root.join("docs/tugas/T-13-audit10-jalur-bobol.md")).unwrap();
+    let d = tempdir().unwrap(); let mut out=String::new();
+    for (i,line) in src.lines().enumerate().filter(|(i,_)| *i==14 || *i==15) { let p=d.path().join(i.to_string()); fs::write(&p,line).unwrap(); out.push_str(&format!("{} {}\\n", i+1, atax_core::sha256_file(&p).unwrap())); }
+    panic!("{out}");
+}
