@@ -1,5 +1,5 @@
 # Tugas: validator paket Alfamart Tax Agent (adaptasi validator Seeds)
-ID: T-12 · Status: TERBUKA · Prioritas: sedang
+ID: T-12 · Status: DIKERJAKAN oleh codex · Prioritas: sedang
 Pelaksana: codex · Auditor: hermes · Bergantung pada: -
 Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t12-validator
 Berkas yang disentuh: `tools/validate_package.py`, `tools/test_validate_package.py`, `.github/workflows/` (opsional). DILARANG menyunting `alfamart-tax-agent/references/seeds-core/**` (salinan kanonik, lihat PROVENANCE.md).
