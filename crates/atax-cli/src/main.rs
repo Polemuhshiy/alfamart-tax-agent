@@ -1,6 +1,7 @@
 //! `atax` — perintah kantor praktik pajak reklame.
 //! Setiap perintah menyimpan catatan run dan mencetak ringkasannya.
 //! Kode keluar: 0 = PASS/N/A/CONDITIONAL, 2 = BLOCKED/NOT RUN, 1 = FAIL.
+mod paket;
 use atax_core::*;
 use atax_data::{ekspor_xlsx, impor_base, periksa_berkas, Db};
 use chrono::NaiveDate;
@@ -23,6 +24,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Perintah {
+    /// Periksa integritas paket secara lokal
+    #[command(subcommand)]
+    Periksa(Periksa),
     /// Tax Data Analyst: data master
     #[command(subcommand)]
     Data(Data),
@@ -32,6 +36,14 @@ enum Perintah {
     /// Head of Tax Operations: register keputusan dan pelajaran
     #[command(subcommand)]
     Core(Core),
+}
+
+#[derive(Subcommand)]
+enum Periksa {
+    Paket {
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -127,6 +139,7 @@ fn gagal(agen: &str, nama: &str, pesan: String) -> RunRecord {
 
 fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
     match &cli.perintah {
+        Perintah::Periksa(_) => unreachable!("pemeriksaan paket ditangani sebelum database dibuka"),
         Perintah::Data(Data::Init) => {
             let mut r = RunRecord::baru("Tax.Data");
             r.tambah("database", "siap", &cli.db.display().to_string(), Verdict::Pass);
@@ -280,6 +293,9 @@ fn main() -> ExitCode {
             return if matches!(e.kind(), DisplayHelp | DisplayVersion) { ExitCode::SUCCESS } else { ExitCode::from(1) };
         }
     };
+    if let Perintah::Periksa(Periksa::Paket { root }) = &cli.perintah {
+        return paket::jalankan(root);
+    }
     let r = match Db::buka(&cli.db) {
         Ok(mut db) => {
             let r = jalankan(&cli, &mut db);
