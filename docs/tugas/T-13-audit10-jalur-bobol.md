@@ -34,7 +34,7 @@ Branch `codex/t13-jalur-bobol` · commit implementasi K-018 · WITA 2026-12-04
 | K5 | PASS | Tes audit2 status samping + log impor; `impor.rs:741` memakai `dari='T0'`, `sumber='impor'`; `simpan.rs:47-53` memblokir kenaikan Batal/Tertahan |
 | K6 | PASS | Tes CLI `verdict_conditional_tanpa_alasan_ditolak` dan tipe verdict |
 | K7 | PASS | Tes ekspor lintas platform non-symlink; symlink tetap diuji unix-only |
-| K8 | NOT RUN | CI sedang diperbaiki |
+| K8 | PASS | Matrix `ubuntu-latest` + `windows-latest` hijau; tautan run dilampirkan di komentar PR #4 |
 | K9 | PASS | `atax periksa paket --root .` → kode 0; izin 43 → 12 entri, hanya temuan sintetis beralasan yang tersisa |
 
 Perintah dijalankan:
@@ -43,9 +43,9 @@ Perintah dijalankan:
 - `cargo clippy --workspace --all-targets -- -D warnings` → lulus.
 - `atax periksa paket --root .` → JSON 6/6 PASS, kode keluar 0.
 
-Belum beres / BLOCKED / NOT RUN: CI matrix sedang diulang.
+Belum beres / BLOCKED / NOT RUN: tidak ada; menunggu audit Hermes.
 
-Langkah berikutnya: ulangi matrix CI – pemilik Codex, diaudit Hermes.
+Langkah berikutnya: audit Hermes – pemilik Codex, auditor Hermes.
 
 ## Laporan audit
 ## Keputusan Direktur kerja
