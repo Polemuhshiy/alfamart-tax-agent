@@ -89,7 +89,7 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
         let normalized = p.to_string_lossy().replace('\\', "/");
         let normalized = normalized.trim_start_matches("./");
         let Some(n) = normalized.strip_prefix("alfamart-tax-agent/references/seeds-core/") else { continue; };
-        let h = expected.remove(n.as_str());
+        let h = expected.remove(n);
         if h.is_none()
             || root
                 .join(p)
@@ -98,7 +98,7 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
                 .unwrap_or(true)
             || sha256_file(&root.join(p)).ok().as_deref() != h
         {
-            errs.push(n);
+            errs.push(n.to_string());
         }
     }
     errs.extend(expected.keys().map(|s| s.to_string()));
