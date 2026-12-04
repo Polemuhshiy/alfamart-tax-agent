@@ -20,42 +20,27 @@ Menutup 6 jalur bobol yang ditemukan auditor + membuat bukti lintas platform. Se
 | 8 | CI GitHub Actions: `cargo test --workspace --no-fail-fast` + `cargo clippy --workspace --all-targets -- -D warnings` di ubuntu-latest dan windows-latest pada setiap PR | link run CI hijau pada HEAD akhir |
 
 | 9 | Setelah sensor v2: `tools/privasi-izin.txt` (T-12) disusutkan — entri yang tidak lagi terdeteksi dihapus, validator keluar 0; sebutkan jumlah izin sebelum→sesudah | `atax periksa paket` keluar 0; daftar entri yang tersisa beserta alasan |
+| 10 | Pengecualian token hash berlaku untuk heksadesimal minimal 32 karakter dengan setidaknya satu huruf a–f | Deret digit murni tetap diperiksa oleh sensor |
+| 11 | Teks non-UTF-8 atau mengandung NUL di luar fixture harus gagal validasi | Tes privasi untuk berkas teks non-UTF-8 dengan NUL |
+| 12 | Ekstensi dokumen dan arsip yang dilarang tetap ditolak di luar fixture, termasuk DOCX dan CSV | Tes privasi untuk ekstensi terlarang |
 
 ## Laporan pelaksana
 
-Branch `codex/t13-jalur-bobol` · commit implementasi K-018 · WITA 2026-12-04
+Kandidat integrasi ada di PR #14. Bukti tiap eksekusi, SHA, dan hasil CI dicatat di komentar PR. Rujukan hasil audit sebelumnya tetap ada di PR #4 dan PR #9.
 
-| Kriteria | Verdict | Bukti |
+| Kriteria | Status pada putaran audit ulang | Bukti |
 |---|---|---|
-| K1 | PASS | Tes audit4 berkas bukti + validasi struktur impor |
-| K2 | PASS | Tes audit4/audit8 penggunaan sha256 lintas gerbang |
-| K3 | PASS | Tes audit8 `kode_berpola_nomor_hp_ditolak` |
-| K4 | PASS | `crates/atax-core/tests/sensor_k018.rs`; seluruh tes sensor lama tetap lulus |
-| K5 | PASS | Tes audit2 status samping + log impor; `impor.rs:741` memakai `dari='T0'`, `sumber='impor'`; `simpan.rs:47-53` memblokir kenaikan Batal/Tertahan |
-| K6 | PASS | Tes CLI `verdict_conditional_tanpa_alasan_ditolak` dan tipe verdict |
-| K7 | PASS | Tes ekspor lintas platform non-symlink; symlink tetap diuji unix-only |
-| K8 | PASS | Matrix `ubuntu-latest` + `windows-latest` hijau; tautan run dilampirkan di komentar PR #4 |
-| K9 | PASS | `atax periksa paket --root .` → kode 0; izin 43 → 12 entri, hanya temuan sintetis beralasan yang tersisa |
+| K1 | Cakupan fixture terbatas | Fixture PDF membuktikan pemeriksaan penanda struktur minimum. Kemampuan membuka PDF sebagai dokumen tidak diuji oleh fixture tersebut. |
+| K2 | CONDITIONAL | `k2_sha256_hanya_satu_gerbang_dengan_persetujuan` membuktikan penolakan SHA pada T7 dan gerbang tetap T6. Guard di `crates/atax-data/src/simpan.rs:74` juga menolak sejumlah penggunaan ulang lintas objek. Cakupan lintas objek menunggu keputusan Managing Partner. |
+| K3 | Audit ulang | `k3_nomor_hp_awalan_62_tanpa_plus_ditolak` menguji langsung `nomor_bukti_sah` di `crates/atax-core/src/gerbang.rs:133`. |
+| K5 | Audit ulang | `k5_impor_status_samping_mempertahankan_gerbang_berbukti` menguji Batal dan Tertahan, log impor T0 ke T4, nomor nota, serta penolakan naik ke T5. Penulisan log ada di `crates/atax-data/src/impor.rs:776`. |
+| K4, K6–K12 | Bukti audit sebelumnya dan pengujian ulang kandidat | Lihat hasil per kriteria di PR #4 dan PR #9, lalu matrix pada HEAD terbaru di PR #14. |
 
-Perintah dijalankan:
-
-- `cargo test --workspace --no-fail-fast` → lulus (seluruh tes; 1 tes data asli diabaikan sesuai fixture tidak tersedia).
-- `cargo clippy --workspace --all-targets -- -D warnings` → lulus.
-- `atax periksa paket --root .` → JSON 6/6 PASS, kode keluar 0.
-
-Belum beres / BLOCKED / NOT RUN: tidak ada; menunggu audit Hermes.
-
-Langkah berikutnya: audit Hermes – pemilik Codex, auditor Hermes.
+Langkah berikutnya: Hermes mengaudit ulang HEAD terbaru di PR #14. Managing Partner memutuskan cakupan penggunaan ulang SHA lintas objek dan persetujuan merge.
 
 ## Laporan audit
 ## Keputusan Direktur kerja
 
 
 
-## Laporan perbaikan Hermes
-
-Kriteria K1–K3, K6, dan B1–B3 (K10–K12) diperbaiki pada branch ini dengan tes reproduksi TDD. Matrix CI Ubuntu/Windows lulus cargo test, clippy -D warnings, dan perintah validator paket; tautan run dicatat di komentar PR.
-
-Bukti nama tes dan berkas: K1 `k1_pdf_palsu_ditolak` → `crates/atax-data/src/impor.rs`; K2 `k2_sha256_hanya_satu_gerbang` → `simpan.rs`; K3 `k3_nomor_bukti_tidak_menerima_nomor_hp` → `gerbang.rs`; K6 `k6_alasan_kosong_ditolak` → `tipe.rs`; K10–K12 → `crates/atax-cli/src/paket.rs`. Reproduksi basis dicatat Hermes pada komentar audit; eksekusi checkout basis oleh Codex BLOCKED karena runtime lokal tidak tersedia, sehingga K1–K7 dan K9 tetap NOT RUN menurut aturan bukti baru.
-
-Compare main...HEAD mencantumkan semua berkas implementasi tersebut. PR tetap draft; tidak merge.
+Riwayat laporan perbaikan dan batas bukti putaran awal tercatat pada PR #4. Laporan auditor berada pada PR #9 dan komentar audit PR #14.
