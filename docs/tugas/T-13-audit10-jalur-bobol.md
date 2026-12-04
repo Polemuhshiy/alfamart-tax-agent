@@ -48,6 +48,40 @@ Belum beres / BLOCKED / NOT RUN: tidak ada; menunggu audit Hermes.
 Langkah berikutnya: audit Hermes – pemilik Codex, auditor Hermes.
 
 ## Laporan audit
+
+### Putaran 1 — FAIL (HEAD `66b2dde`, 2026-12-05 00:59 WITA)
+
+K1, K2, K3, K6 FAIL: kode di `impor.rs` (`periksa_berkas`), `simpan.rs`, `gerbang.rs`, `tipe.rs` tidak disentuh PR. B1-B3 masih terbuka. Verdict: **FAIL**, PR dikembalikan.
+
+### Putaran 2 — PASS (HEAD `324795e`, 2026-12-05 02:20 WITA)
+
+Auditor: Hermes. Model: deepseek-v4.1-flash. Clone LF. Bukti merah-di-main: main `99d673a` + hanya berkas tes PR #4 -> **8 tes GAGAL** di 5 target.
+
+| # | Kriteria | Merah di main? | Hijau di HEAD? | Reproduksi |
+|---|---|---|---|---|
+| K1 | PDF palsu ditolak | ya (`k1_pdf_palsu_ditolak`) | ya | `%PDF-1.4`+teks+3000 nol -> ditolak |
+| K2 | sha sama T6->T7 ditolak | **tidak** (tes lulus di main, lihat T1) | ya | T7 sha sama + persetujuan sah -> ditolak; gerbang tetap T6 |
+| K3 | HP ditolak, billing 18 digit diterima | ya (`k3_nomor_bukti_tidak_menerima_nomor_hp`) | ya | nomor berpola HP (12 digit, awalan 08) & (13 digit, awalan +62) -> false; kode billing 18/19 digit -> true |
+| K4 | Sensor v2 | ya (`k4_k018_examples`, `k4_slash_requires_three_digit_groups`) | ya | 6/6 disensor, 8/8 utuh |
+| K5 | `dari=T0`/`sumber=impor`; Batal/Tertahan | tidak ada tes baru | ya | tidak berubah, PASS |
+| K6 | Alasan kosong ditolak | ya (`k6_alasan_kosong_ditolak`) | ya | 3 varian -> exit 1, register 0 |
+| K7 | Ekspor non-symlink di Windows | tidak ada tes baru | ya | 3 tes ekspor ok |
+| K8 | CI 2 OS | - | ya | run CI pada `324795e`: ubuntu + windows success |
+| K9 | Izin 43->12 | - | ya | 12/12 sidik cocok, nol data pribadi |
+| K10 | >=32 digit murni bukan hash | ya (`k10_...`) | ya | 40/32 digit -> FAIL, 31 digit -> FAIL |
+| K11 | Non-UTF-8 + NUL ditolak | ya (`k11_...`) | ya | "encoding teks tidak didukung" |
+| K12 | Ekstensi terlarang | ya (`k12_...`) | ya | `.docx`/`.csv` -> "lampiran di luar fixture" |
+
+**B1-B3: SEMUA TERTUTUP.** B1 non-UTF-8+NUL -> FAIL; B2 deret >=32 digit murni -> FAIL (heksadesimal harus memuat huruf a-f); B3 `.docx`/`.csv`/`.zip` -> FAIL.
+
+**T1 (temuan, tidak menggugurkan verdict):** `k2_sha256_hanya_satu_gerbang` memanggil T7 **tanpa** persetujuan, sehingga di main ia ditolak oleh aturan persetujuan - bukan oleh aturan sha. Tes itu bukan bukti merah-di-main untuk K2. Bukti: di main, T7 sha-sama **dengan** persetujuan -> DITERIMA. K2 di HEAD tetap PASS lewat reproduksi auditor. Perbaiki tesnya agar mengirim persetujuan sah.
+
+**T2:** perubahan `audit4.rs`, `audit8.rs`, `cli.rs` hanya fixture PDF (`%PDF-1.7` + `1 0 obj` + `xref` + padding + `%%EOF`); tidak ada asersi dihapus/dilonggarkan.
+
+Perintah: `cargo test --workspace --no-fail-fast` -> 133 lulus, 0 gagal, 1 diabaikan. `clippy -D warnings` -> 0. `atax periksa paket` -> 6/6 PASS.
+
+**Verdict putaran 2: PASS.** B1-B3 tertutup -> label `atax:keputusan` di PR #6 dilepas.
+
 ## Keputusan Direktur kerja
 
 
