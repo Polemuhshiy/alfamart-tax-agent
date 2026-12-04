@@ -127,3 +127,14 @@ fn naik_t6_berkas_kosong_atau_bukan_dokumen_ditolak() {
     assert_eq!(o.status.code(), Some(1));
     assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T5));
 }
+
+#[test]
+fn audit9_verdict_bertitik_dua_wajib_alasan() {
+    let (_d, p) = tmpdb();
+    for verdict in ["CONDITIONAL:", "N/A:   "] {
+        let hasil = atax(&p, &["core", "putuskan", "--judul", "Uji", "--start", "a", "--finish", "b",
+            "--bukti", "c", "--alternatif", "d", "--countermodel", "e", "--verdict", verdict]);
+        assert_eq!(hasil.status.code(), Some(1), "{verdict}");
+    }
+    assert!(Db::buka(&p).unwrap().daftar_keputusan().unwrap().is_empty());
+}

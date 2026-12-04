@@ -10,6 +10,7 @@ use std::path::Path;
 
 /// Satu sheet dengan peta judul kolom → indeks.
 struct Lembar {
+    epoch_mac: bool,
     nama: &'static str,
     range: Range<Data>,
     kolom: HashMap<String, usize>,
@@ -32,7 +33,13 @@ impl Lembar {
                 }
             }
         }
-        Ok(Lembar { nama, range, kolom })
+        let epoch_mac = match wb {
+            calamine::Sheets::Xlsx(w) => w.has_1904_epoch(),
+            calamine::Sheets::Xls(w) => w.has_1904_epoch(),
+            calamine::Sheets::Xlsb(w) => w.has_1904_epoch(),
+            calamine::Sheets::Ods(_) => false,
+        };
+        Ok(Lembar { nama, range, kolom, epoch_mac })
     }
 
     fn wajib(&self, judul: &[&str]) -> Result<(), DataError> {
@@ -45,11 +52,12 @@ impl Lembar {
     }
 
     fn baris(&self) -> impl Iterator<Item = Baris<'_>> {
-        self.range.rows().skip(1).map(move |sel| Baris { sel, kolom: &self.kolom })
+        self.range.rows().skip(1).map(move |sel| Baris { sel, kolom: &self.kolom, epoch_mac: self.epoch_mac })
     }
 }
 
 struct Baris<'a> {
+    epoch_mac: bool,
     sel: &'a [Data],
     kolom: &'a HashMap<String, usize>,
 }
@@ -82,7 +90,7 @@ impl Baris<'_> {
             Data::Int(i) => Some(i.to_string()),
             Data::Float(f) if f.fract() == 0.0 => Some((*f as i64).to_string()),
             Data::Float(f) => Some(f.to_string()),
-            Data::DateTime(d) => serial_ke_tanggal(d.as_f64()).map(|t| t.to_string()),
+            Data::DateTime(d) if d.is_datetime() => serial_ke_tanggal(d.as_f64(), self.epoch_mac).map(|t| t.to_string()),
             Data::DateTimeIso(s) => Some(s.clone()),
             _ => None,
         }
@@ -105,18 +113,21 @@ impl Baris<'_> {
         let salah = |x: &str| Err(format!("{judul} bukan tanggal: {}", kutip(x)));
         match self.sel(judul) {
             None | Some(Data::Empty) => Ok(None),
-            Some(Data::DateTime(d)) => serial_ke_tanggal(d.as_f64()).map(Some).ok_or(format!("{judul} di luar rentang")),
-            Some(Data::Float(f)) => serial_ke_tanggal(*f).map(Some).ok_or(format!("{judul} di luar rentang")),
-            Some(Data::Int(i)) => serial_ke_tanggal(*i as f64).map(Some).ok_or(format!("{judul} di luar rentang")),
+            Some(Data::DateTime(d)) if d.is_datetime() => serial_ke_tanggal(d.as_f64(), self.epoch_mac).map(Some).ok_or(format!("{judul} di luar rentang")),
+            Some(Data::Float(f)) => serial_ke_tanggal(*f, self.epoch_mac).map(Some).ok_or(format!("{judul} di luar rentang")),
+            Some(Data::Int(i)) => serial_ke_tanggal(*i as f64, self.epoch_mac).map(Some).ok_or(format!("{judul} di luar rentang")),
             Some(Data::String(t)) | Some(Data::DateTimeIso(t)) => {
                 let t = t.trim();
                 if t.is_empty() {
                     return Ok(None);
                 }
                 // seluruh teks harus tanggal; jam ISO ("2026-01-01T00:00:00") boleh
-                let utama = t.split_once('T').filter(|(d, jam)| d.len() == 10 && !jam.is_empty() && jam.chars().all(|c| c.is_ascii_digit() || c == ':' || c == '.')).map(|(d, _)| d).unwrap_or(t);
+                if t.contains('T') {
+                    return chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S%.f")
+                        .map(|dt| Some(dt.date())).or_else(|_| salah(t));
+                }
                 for f in ["%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"] {
-                    if let Ok(d) = NaiveDate::parse_from_str(utama, f) {
+                    if let Ok(d) = NaiveDate::parse_from_str(t, f) {
                         return Ok(Some(d));
                     }
                 }
@@ -239,11 +250,12 @@ fn lapor_beda(run: &mut RunRecord, nama: &str, beda: Vec<String>) {
 }
 
 
-fn serial_ke_tanggal(f: f64) -> Option<NaiveDate> {
+fn serial_ke_tanggal(f: f64, epoch_mac: bool) -> Option<NaiveDate> {
     if !(1.0..=2_958_465.0).contains(&f) {
         return None;
     }
-    NaiveDate::from_ymd_opt(1899, 12, 30)?.checked_add_signed(Duration::days(f.floor() as i64))
+    let epoch = if epoch_mac { NaiveDate::from_ymd_opt(1904, 1, 1)? } else { NaiveDate::from_ymd_opt(1899, 12, 30)? };
+    epoch.checked_add_signed(Duration::days(f.floor() as i64))
 }
 
 /// Impor base data. Baris bermasalah tidak disimpan dan dilaporkan sebagai cek per baris.

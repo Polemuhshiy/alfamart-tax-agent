@@ -45,7 +45,7 @@ fn ambil(db: &Db, sql: &str) -> Result<Vec<Vec<rusqlite::types::Value>>, DataErr
 
 pub fn ekspor_xlsx(db: &Db, path: &Path) -> Result<RunRecord, DataError> {
     // ekspor tidak pernah menimpa file apa pun (termasuk database itu sendiri)
-    if path.exists() {
+    if path.symlink_metadata().is_ok() {
         return Err(DataError::Format(format!(
             "file tujuan {} sudah ada; ekspor tidak menimpa — pilih nama baru",
             kutip(&path.display().to_string())
@@ -118,7 +118,9 @@ pub fn ekspor_xlsx(db: &Db, path: &Path) -> Result<RunRecord, DataError> {
         let n = tulis(ws, judul, baris)?;
         run.tambah(&format!("sheet {nama}"), "semua baris tabel", &format!("{n} baris"), Verdict::Pass);
     }
-    wb.save(path).map_err(xl)?;
+    let berkas = std::fs::File::create_new(path)?;
+    wb.save_to_writer(&berkas).map_err(xl)?;
+    berkas.sync_all()?;
     run.input.push((path.display().to_string(), sha256_file(path)?));
     Ok(run)
 }
