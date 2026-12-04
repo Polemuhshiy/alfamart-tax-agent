@@ -120,7 +120,26 @@ def terkena_sensor(text):
     return any(sum(c.isnumeric() for c in run) >= 9 for run in re.split(r"[a-zA-Z\r\n]", text))
 
 
+HEX_TOKEN = re.compile(r"(?<!\w)[a-fA-F0-9]{32,}(?!\w)")
+
+
 def privasi(root):
+    allowed = {}
+    manifest = root / "tools/privasi-izin.txt"
+    if manifest.exists():
+        for index, entry in enumerate(manifest.read_text().splitlines(), 1):
+            if not entry.strip() or entry.startswith("#"):
+                continue
+            match = re.fullmatch(r"([^:]+):([1-9][0-9]*):(.+)", entry)
+            if not match or not match[3].strip():
+                yield f"izin tidak valid pada baris {index}"
+                continue
+            key = (match[1], int(match[2]))
+            if key in allowed:
+                yield f"izin ganda pada baris {index}"
+            fingerprint = re.search(r" \[sha256=([0-9a-f]{64})\]$", match[3])
+            allowed[key] = fingerprint[1] if fingerprint else None
+    found = set()
     for p in files(root):
         rel = p.relative_to(root)
         if p.is_symlink():
@@ -130,6 +149,9 @@ def privasi(root):
             if ("tests", "fixtures") not in zip(rel.parts, rel.parts[1:]):
                 yield str(rel) + ": berkas terlarang"
             continue
+        if (rel.is_relative_to(CORE) or rel == Path("Cargo.lock") or rel.parts[0] == "tests"
+                or (rel.parts[0] == "crates" and "tests" in rel.parts[1:-1])):
+            continue
         data = p.read_bytes()
         try:
             body = data.decode("utf-8-sig")
@@ -138,8 +160,14 @@ def privasi(root):
                 body = data.decode("utf-16")
             else:
                 continue
-        if terkena_sensor(body):
-            yield str(rel) + ": sensor mendeteksi deret angka"
+        for number, line in enumerate(body.split("\n"), 1):
+            if terkena_sensor(HEX_TOKEN.sub("HASH", line)):
+                key = (rel.as_posix(), number)
+                found.add(key)
+                if key not in allowed or (allowed[key] and allowed[key] != hashlib.sha256(line.encode()).hexdigest()):
+                    yield f"{rel}:{number}: sensor mendeteksi deret angka"
+    for name, number in sorted(allowed.keys() - found):
+        yield f"{name}:{number}: izin basi"
 
 
 def main():

@@ -101,6 +101,34 @@ class ValidatorTests(unittest.TestCase):
         path.rename(folder / path.name)
         self.assertEqual(self.run_check("privasi"), "PASS")
 
+    def test_sha_provenance(self):
+        path = self.root / "PROVENANCE.md"
+        with path.open("a") as f:
+            f.write("sha256 " + "1" * 60 + "abcd")
+        self.assertEqual(self.run_check("privasi"), "PASS")
+
+    def test_izin_basi(self):
+        izin = self.root / "tools/privasi-izin.txt"
+        izin.parent.mkdir()
+        izin.write_text("docs/contoh.md:1:angka sintetis")
+        doc = self.root / "docs/contoh.md"
+        doc.write_text("0" * 10)
+        self.assertEqual(self.run_check("privasi"), "PASS")
+        doc.write_text("bersih")
+        self.assertEqual(self.run_check("privasi"), "FAIL")
+
+    def test_izin_terikat_isi(self):
+        doc = self.root / "docs/contoh.md"
+        line = "0" * 10
+        doc.write_text(line)
+        digest = hashlib.sha256(line.encode()).hexdigest()
+        izin = self.root / "tools/privasi-izin.txt"
+        izin.parent.mkdir()
+        izin.write_text(f"docs/contoh.md:1:contoh [sha256={digest}]")
+        self.assertEqual(self.run_check("privasi"), "PASS")
+        doc.write_text("1" * 10)
+        self.assertEqual(self.run_check("privasi"), "FAIL")
+
     def test_repo_asli(self):
         self.assertEqual(self.run_check("ringkasan", ROOT), "PASS")
 
