@@ -216,3 +216,9 @@ fn k6_lingkup_k014() {
     check(t.path(), "privasi", "FAIL");
 }
 
+
+#[test]
+fn debug_report() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    panic!("{}", run(&root, false));
+}
