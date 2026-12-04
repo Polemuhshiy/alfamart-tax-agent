@@ -233,6 +233,6 @@ fn k11_teks_non_utf8_di_luar_fixture_ditolak() {
 #[test]
 fn k12_ekstensi_dokumen_terlarang_ditolak() {
     let t = fixture();
-    put(t.path(), "docs/rahasia.docx", &"081234567890".repeat(1));
+    put(t.path(), "docs/rahasia.docx", "bersih");
     check(t.path(), "privasi", "FAIL");
 }
