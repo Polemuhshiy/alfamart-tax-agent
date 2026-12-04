@@ -27,3 +27,13 @@ Dicatat oleh Head of Tax Operations sesuai Tax.Core. Akan diimpor ke database pa
 |---|---|---|---|---|
 | L-001 | K-004 | Pemilik tidak memakai nama sandi; nama tidak familier menambah beban, bukan nilai | Penamaan agen mengikuti istilah yang dipakai pemilik sehari-hari | Terverifikasi |
 | L-002 | Pengiriman 11 skill jabatan | Skill dikirim sebelum diuji, melanggar alur core | Setiap skill wajib lewat pangkat (references/pangkat-skill.md): uji baseline vs dengan skill sebelum dipakai | Terverifikasi |
+| L-003 | Run 2026-12-05 pemulihan main | `atax periksa paket` melaporkan 6/6 PASS pada `main` yang tidak dapat dikompilasi (`cargo test` exit 101) | Setiap laporan yang menyitir validator paket wajib menyebut bahwa validator tidak memeriksa build, atau validator ditambah `cargo check` | Menunggu keputusan Direktur kerja |
+
+## K-018 — Pemulihan `main` dan urutan merge
+
+| ID | Tanggal (WITA) | Keputusan | Alternatif ditolak + countermodel | Verdict | Disetujui oleh |
+|---|---|---|---|---|---|
+| K-018 | 2026-12-05 | Urutan pemulihan: (1) merge PR #14 `codex/pulihkan-main-atax` untuk memulihkan kompilasi, (2) merge PR #15 `hermes/t13-k3-0062` untuk menutup celah K3 `0062`, (3) aktifkan branch protection `main` setelah hijau | Aktifkan branch protection lebih dulu: PR pemulihan sendiri terblokir oleh CI merah warisan; merge #15 sebelum #14: konflik pada `gerbang.rs` karena cabang `628` hanya ada di #14 | CONDITIONAL | Menunggu Managing Partner |
+
+Tugas pelaksanaan: `docs/tugas/T-15-pulihkan-main-dan-gerbang-merge.md`. Bukti kondisi: `docs/runs/2026-12-05-pemulihan-main.md`.
+
