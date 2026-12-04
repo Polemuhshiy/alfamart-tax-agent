@@ -16,7 +16,10 @@ fn ekspor_tidak_menimpa_file_yang_ada() {
 fn berkas_dibaca_sekali_dan_harus_file_biasa() {
     let d = tempfile::tempdir().unwrap();
     let pdf = d.path().join("a.pdf");
-    std::fs::write(&pdf, [b"%PDF-1.7\n".as_slice(), &[b'1'; 2048]].concat()).unwrap();
+    let mut isi = b"%PDF-1.7\n1 0 obj\nxref\n".to_vec();
+    isi.resize(2048, b'1');
+    isi.extend_from_slice(b"%%EOF");
+    std::fs::write(&pdf, &isi).unwrap();
     let h = periksa_berkas(&pdf).unwrap();
     assert_eq!(h, sha256_file(&pdf).unwrap());
     assert!(periksa_berkas(d.path()).is_err(), "direktori bukan berkas");

@@ -35,47 +35,79 @@ pub fn kutip(t: &str) -> String {
     format!("\"{}\"", sensor(t).0)
 }
 
-/// Sensor nomor panjang di teks bebas (HP, rekening, identitas). Daftar putih: sebuah deret
-/// berakhir hanya di huruf ASCII atau baris baru; tanda baca/spasi apa pun di antara angka tidak memutus deret.
-/// Deret dengan ≥9 digit (angka skrip apa pun, termasuk fullwidth) diganti "[disensor]".
-/// Akibatnya dua tanggal yang hanya dipisah tanda baca ikut tersensor — sengaja, privasi didahulukan.
+/// Sensor v2: kenali tanggal/jam/nominal uang lebih dulu, lalu gabungkan grup digit
+/// hanya dengan pemisah tunggal yang dispesifikasikan. Deret ≥9 digit diganti marker.
 pub fn sensor(t: &str) -> (String, bool) {
-    let t = buang_escape(t);
-    let ch: Vec<char> = t.chars().collect();
-    let digit = |c: char| c.is_numeric();
-    // hanya huruf ASCII dan baris baru yang memutus deret; karakter lain (termasuk huruf non-ASCII yang mirip spasi) tidak
-    let pemutus = |c: char| c.is_ascii_alphabetic() || c == '\n' || c == '\r';
-    let mut out = String::new();
-    let mut kena = false;
+    let text = buang_escape(t);
+    let mut dilindungi = vec![false; text.len()];
+    let pola = [
+        r"\b\d{4}-\d{2}-\d{2}\b", r"\b\d{2}[/-]\d{2}[/-]\d{4}\b",
+        r"\b\d{2}:\d{2}(?::\d{2})?\b", r"\b\d{8}T\d{6}\b",
+        r"(?i)\bRp ?\d{1,3}(?:[.,]\d{3})+(?:,\d{2})?\b",
+    ];
+    static RE: std::sync::OnceLock<Vec<regex::Regex>> = std::sync::OnceLock::new();
+    let compiled = RE.get_or_init(|| pola.into_iter().map(|p| regex::Regex::new(p).expect("sensor pattern")).collect());
+    for re in compiled {
+        for m in re.find_iter(&text) {
+            for b in dilindungi.iter_mut().take(m.end()).skip(m.start()) { *b = true; }
+        }
+    }
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let is_digit = |c: char| c.is_numeric();
+    let mut masked = vec![false; chars.len()];
+    let protected_at = |byte: usize| dilindungi[byte];
     let mut i = 0;
-    while i < ch.len() {
-        if !digit(ch[i]) {
-            out.push(ch[i]);
-            i += 1;
-            continue;
-        }
-        // perpanjang deret sampai huruf/baris baru; catat digit terakhir
-        let mut j = i;
-        let mut akhir = i;
-        let mut n = 0;
-        while j < ch.len() && !pemutus(ch[j]) {
-            if digit(ch[j]) {
-                n += 1;
-                akhir = j;
+    let mut kena = false;
+    while i < chars.len() {
+        let (_, c) = chars[i];
+        if !is_digit(c) || protected_at(chars[i].0) { i += 1; continue; }
+        let start = i;
+        let mut end = i;
+        let mut digits = 0usize;
+        loop {
+            if end >= chars.len() || protected_at(chars[end].0) { break; }
+            let (_, x) = chars[end];
+            if is_digit(x) { digits += 1; end += 1; continue; }
+            let sep_start = end;
+            let mut sep_end = end;
+            while sep_end < chars.len() && !is_digit(chars[sep_end].1) && !protected_at(chars[sep_end].0) {
+                sep_end += 1;
             }
-            j += 1;
+            if sep_end >= chars.len() || protected_at(chars[sep_end].0) || !is_digit(chars[sep_end].1) { break; }
+            let sep: String = chars[sep_start..sep_end].iter().map(|(_, z)| *z).collect();
+            let left = digits;
+            let mut right = 0usize; let mut q = sep_end;
+            while q < chars.len() && !protected_at(chars[q].0) && is_digit(chars[q].1) { right += 1; q += 1; }
+            let single = sep.chars().count() == 1;
+            let legacy_separator = !sep.contains(',') && sep.chars().all(|z| {
+                z.is_whitespace() || matches!(z, '(' | ')' | '/' | '-' | '_' | '.')
+                    || !z.is_ascii()
+            });
+            let joins = if !single && !legacy_separator { false } else if !single {
+                true
+            } else {
+                match sep.chars().next().unwrap() {
+                    ' ' | '.' | '-' | '_' | ',' => true,
+                    '/' => left >= 3 && right >= 3,
+                    'a'..='z' | 'A'..='Z' => true,
+                    _ => legacy_separator,
+                }
+            };
+            if !joins { break; }
+            end = sep_end;
         }
-        // awalan '+' atau '(' tepat sebelum deret ikut disensor
-        if n >= 9 {
-            while out.ends_with('+') || out.ends_with('(') {
-                out.pop();
-            }
-            out.push_str("[disensor]");
+        if digits >= 9 {
+            for k in masked.iter_mut().take(end).skip(start) { *k = true; }
             kena = true;
-        } else {
-            out.extend(&ch[i..=akhir]);
         }
-        i = akhir + 1;
+        i = end.max(start + 1);
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut marker = false;
+    for (idx, (_, c)) in chars.iter().enumerate() {
+        if masked[idx] {
+            if !marker { out.push_str("[disensor]"); marker = true; }
+        } else { out.push(*c); marker = false; }
     }
     (out, kena)
 }
