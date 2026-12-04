@@ -738,7 +738,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             let (bj, bn) = if bj.is_none() && dc == Gerbang::T3 { (Some("nota".to_string()), reg.clone()) } else { (bj, bn) };
             let bn = bn.map(|n| n.trim().to_uppercase());
             tx.execute(
-                "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,NULL,?2,?3,?4,?5,'impor')",
+                "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,'T0',?2,?3,?4,?5,'impor')",
                 params![sid, format!("{dc:?}"), sekarang_wita().to_rfc3339(), bj, bn],
             )?;
         }
