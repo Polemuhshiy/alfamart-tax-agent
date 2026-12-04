@@ -64,8 +64,8 @@ impl Db {
         periksa_transisi(dari, ke, bukti, setuju, sekarang_wita().date_naive())?;
         if let Some(b) = bukti {
             tx.execute(
-                "INSERT INTO bukti(id,jenis,nomor) VALUES(?1,?2,?3) ON CONFLICT(id) DO NOTHING",
-                params![format!("{}:{}", b.jenis, b.nomor), b.jenis, b.nomor],
+                "INSERT INTO bukti(id,jenis,nomor,file_sha256) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING",
+                params![format!("{}:{}", b.jenis, b.nomor), b.jenis, b.nomor, b.berkas],
             )?;
         }
         tx.execute(
@@ -78,7 +78,7 @@ impl Db {
                 sekarang_wita().to_rfc3339(),
                 bukti.map(|b| b.jenis.clone()),
                 bukti.map(|b| b.nomor.clone()),
-                setuju.map(|s| s.oleh.clone()),
+                setuju.map(|s| crate::sensor(&s.oleh).0),
                 setuju.map(|s| s.tanggal.to_string()),
             ],
         )?;
@@ -101,6 +101,18 @@ impl Db {
     }
 
     pub fn simpan_keputusan(&self, k: &Keputusan) -> Result<(), DataError> {
+        let sn = |t: &str| crate::sensor(t).0;
+        let k = &Keputusan {
+            judul: sn(&k.judul),
+            start: sn(&k.start),
+            finish: sn(&k.finish),
+            bukti: sn(&k.bukti),
+            alternatif: sn(&k.alternatif),
+            countermodel: sn(&k.countermodel),
+            disetujui_oleh: k.disetujui_oleh.as_deref().map(sn),
+            hasil_teramati: k.hasil_teramati.as_deref().map(sn),
+            ..k.clone()
+        };
         self.0.execute(
             "INSERT OR REPLACE INTO keputusan(id,waktu,judul,start,finish,bukti,alternatif,countermodel,verdict,disetujui_oleh,hasil_teramati)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
@@ -163,6 +175,16 @@ impl Db {
     }
 
     pub fn simpan_pelajaran(&self, p: &Pelajaran) -> Result<(), DataError> {
+        let sn = |t: &str| crate::sensor(t).0;
+        let p = &Pelajaran {
+            observasi: sn(&p.observasi),
+            bukti: sn(&p.bukti),
+            lingkup: sn(&p.lingkup),
+            usulan_aturan: sn(&p.usulan_aturan),
+            counterexample: sn(&p.counterexample),
+            kasus_regresi: sn(&p.kasus_regresi),
+            ..p.clone()
+        };
         self.0.execute(
             "INSERT OR REPLACE INTO pelajaran(id,keputusan_id,observasi,bukti,lingkup,usulan_aturan,counterexample,kasus_regresi,status)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",

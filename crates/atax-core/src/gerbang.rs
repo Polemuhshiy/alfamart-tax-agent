@@ -81,10 +81,12 @@ impl StatusSamping {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuktiRef {
     pub jenis: String,
     pub nomor: String,
+    /// sha256 berkas dokumen (scan/foto). Wajib untuk gerbang ≥T6.
+    pub berkas: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -103,6 +105,8 @@ pub enum TolakTransisi {
     TanpaBukti(Gerbang),
     #[error("bukti {jenis:?} tidak cocok untuk {ke:?}; yang diterima: {diterima}")]
     BuktiTidakCocok { ke: Gerbang, jenis: String, diterima: String },
+    #[error("naik ke {g:?} ({l}) wajib melampirkan berkas dokumen bukti (scan/foto), bukan hanya nomor", g = .0, l = .0.label())]
+    TanpaBerkas(Gerbang),
     #[error("naik ke {g:?} ({l}) wajib ada persetujuan Managing Partner dengan tanggal yang sudah lewat atau hari ini", g = .0, l = .0.label())]
     TanpaPersetujuan(Gerbang),
 }
@@ -112,7 +116,7 @@ impl Gerbang {
     pub fn jenis_bukti(&self) -> &'static [&'static str] {
         match self {
             Gerbang::T0 | Gerbang::T1 | Gerbang::T2 => &[],
-            Gerbang::T3 => &["surat", "tanda_terima"],
+            Gerbang::T3 => &["surat", "tanda_terima", "nota"],
             Gerbang::T4 => &["nota"],
             Gerbang::T5 => &["skpd", "billing", "skpd+billing"],
             Gerbang::T6 => &["bukti_bayar"],
@@ -126,8 +130,14 @@ impl Gerbang {
 /// Nomor bukti sah: bukan isian kosong/penanda, dan memuat minimal 4 digit.
 pub fn nomor_bukti_sah(nomor: &str) -> bool {
     let n = nomor.trim().to_lowercase();
-    const PENANDA: [&str; 9] = ["-", "belum", "?", "n/a", "na", "tidak ada", "kosong", "—", "tbd"];
-    !n.is_empty() && !PENANDA.contains(&n.as_str()) && n.chars().filter(|c| c.is_ascii_digit()).count() >= 4
+    const PERSIS: [&str; 5] = ["-", "?", "n/a", "na", "—"];
+    const KATA: [&str; 14] = [
+        "belum", "menunggu", "tbd", "tidak", "kosong", "nanti", "segera", "dummy", "contoh", "test", "xxx", "???", "proses", "todo",
+    ];
+    !n.is_empty()
+        && !PERSIS.contains(&n.as_str())
+        && !KATA.iter().any(|k| n.contains(k))
+        && n.chars().filter(|c| c.is_ascii_digit()).count() >= 4
 }
 
 /// Penyetuju yang sah untuk gerbang ≥T6. Identitas belum diautentikasi: ini klaim teks yang tercatat.
@@ -160,9 +170,14 @@ pub fn periksa_transisi(
         if !diterima.contains(&jenis.as_str()) {
             return Err(TolakTransisi::BuktiTidakCocok { ke, jenis: b.jenis.clone(), diterima: diterima.join(", ") });
         }
+        let berkas_sah = b.berkas.as_deref().is_some_and(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit()));
+        if ke >= Gerbang::T6 && !berkas_sah {
+            return Err(TolakTransisi::TanpaBerkas(ke));
+        }
     }
     if ke >= Gerbang::T6 {
-        let sah = setuju.is_some_and(|s| penyetuju_sah(&s.oleh) && s.tanggal <= hari_ini);
+        let paling_awal = chrono::NaiveDate::from_ymd_opt(2020, 1, 1).expect("tanggal valid");
+        let sah = setuju.is_some_and(|s| penyetuju_sah(&s.oleh) && s.tanggal <= hari_ini && s.tanggal >= paling_awal);
         if !sah {
             return Err(TolakTransisi::TanpaPersetujuan(ke));
         }

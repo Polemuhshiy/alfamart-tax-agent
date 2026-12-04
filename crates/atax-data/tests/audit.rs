@@ -110,5 +110,5 @@ fn ekspor_menyimpan_status_samping_dan_bukti() {
 #[test]
 fn pengurusan_batal_tidak_bisa_naik() {
     let (_d, mut db, _r) = siapkan("SKPD + billing");
-    assert!(db.naikkan_gerbang("R919-SS/2026-2027", Gerbang::T3, Some(&BuktiRef { jenis: "surat".into(), nomor: "S1".into() }), None).is_err());
+    assert!(db.naikkan_gerbang("R919-SS/2026-2027", Gerbang::T3, Some(&BuktiRef { jenis: "surat".into(), nomor: "S1".into(), berkas: None }), None).is_err());
 }

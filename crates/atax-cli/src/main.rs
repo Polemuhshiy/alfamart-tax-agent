@@ -61,6 +61,9 @@ enum Siklus {
         bukti_jenis: Option<String>,
         #[arg(long)]
         bukti_nomor: Option<String>,
+        /// Berkas scan/foto bukti; wajib untuk T6 ke atas (sha256-nya dicatat)
+        #[arg(long)]
+        bukti_file: Option<PathBuf>,
         #[arg(long)]
         disetujui_oleh: Option<String>,
         /// Tanggal persetujuan YYYY-MM-DD
@@ -158,14 +161,27 @@ fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
             }
             r
         }
-        Perintah::Siklus(Siklus::Naik { pengurusan, ke, bukti_jenis, bukti_nomor, disetujui_oleh, tanggal }) => {
+        Perintah::Siklus(Siklus::Naik { pengurusan, ke, bukti_jenis, bukti_nomor, bukti_file, disetujui_oleh, tanggal }) => {
             let mut r = RunRecord::baru("Tax.Core");
             let Some(g) = Gerbang::dari_label(ke) else {
                 r.tambah("gerbang", "T0..T9", &format!("gerbang {ke:?} tidak dikenal"), Verdict::Fail);
                 return r;
             };
+            let berkas = match bukti_file {
+                Some(f) => match sha256_file(f) {
+                    Ok(h) => {
+                        r.input.push((f.display().to_string(), h.clone()));
+                        Some(h)
+                    }
+                    Err(e) => {
+                        r.tambah("berkas bukti", "file terbaca", &format!("{}: {e}", f.display()), Verdict::Fail);
+                        return r;
+                    }
+                },
+                None => None,
+            };
             let bukti = match (bukti_jenis, bukti_nomor) {
-                (Some(j), Some(n)) => Some(BuktiRef { jenis: j.clone(), nomor: n.clone() }),
+                (Some(j), Some(n)) => Some(BuktiRef { jenis: j.clone(), nomor: n.clone(), berkas }),
                 _ => None,
             };
             let setuju = match (disetujui_oleh, tanggal) {

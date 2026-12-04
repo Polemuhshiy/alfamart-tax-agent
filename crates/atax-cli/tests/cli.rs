@@ -23,7 +23,7 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
          INSERT INTO objek(id,toko,jenis) VALUES('R919-PS','R919','PS');
          INSERT INTO pengurusan(id,objek,jenis) VALUES('P1','R919-PS','PJG');").unwrap();
     for g in [Gerbang::T0, Gerbang::T1, Gerbang::T2, Gerbang::T3, Gerbang::T4, Gerbang::T5] {
-        let b = BuktiRef { jenis: g.jenis_bukti().first().copied().unwrap_or("").into(), nomor: "003605/2026".into() };
+        let b = BuktiRef { jenis: g.jenis_bukti().first().copied().unwrap_or("").into(), nomor: "003605/2026".into(), berkas: None };
         db.naikkan_gerbang("P1", g, Some(&b), None).unwrap();
     }
     (d, p)
@@ -31,16 +31,20 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
 
 #[test]
 fn naik_tanpa_persetujuan_keluar_1() {
-    let (_d, p) = siap_db_t5();
-    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001"]);
+    let (d, p) = siap_db_t5();
+    let f = d.path().join("bukti.jpg");
+    std::fs::write(&f, b"scan").unwrap();
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("persetujuan"));
 }
 
 #[test]
 fn naik_dengan_persetujuan_berhasil() {
-    let (_d, p) = siap_db_t5();
-    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001",
+    let (d, p) = siap_db_t5();
+    let f = d.path().join("bukti.jpg");
+    std::fs::write(&f, b"scan").unwrap();
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap(),
         "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
     assert_eq!(o.status.code(), Some(0), "{}", out(&o));
     assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T6));
@@ -102,4 +106,13 @@ fn naik_t6_dengan_isian_palsu_ditolak() {
         assert_eq!(o.status.code(), Some(1), "{args:?}\n{}", out(&o));
         assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T5));
     }
+}
+
+#[test]
+fn naik_t6_tanpa_berkas_ditolak() {
+    let (_d, p) = siap_db_t5();
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001",
+        "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(out(&o).contains("berkas"));
 }

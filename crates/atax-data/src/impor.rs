@@ -82,6 +82,10 @@ impl Baris<'_> {
             _ => None,
         }
     }
+    /// Teks bebas yang disimpan: selalu disensor.
+    fn teks_s(&self, judul: &str) -> Option<String> {
+        self.teks(judul).map(|t| sensor(&t).0)
+    }
     fn angka(&self, judul: &str) -> Option<f64> {
         match self.sel(judul)? {
             Data::Int(i) => Some(*i as f64),
@@ -122,7 +126,7 @@ impl Baris<'_> {
 }
 
 /// Sensor nomor panjang di teks bebas (HP, rekening, nomor identitas): setiap deret angka
-/// dengan minimal 9 digit (boleh dipisah spasi, titik, tanda hubung, plus) diganti "[disensor]".
+/// dengan minimal 9 digit (boleh dipisah spasi, titik, tanda hubung, plus, kurung, garis miring, garis bawah) diganti "[disensor]".
 /// Tanggal YYYY-MM-DD (8 digit) tidak tersentuh. Mengembalikan (teks, ada_yang_disensor).
 pub fn sensor(t: &str) -> (String, bool) {
     let ch: Vec<char> = t.chars().collect();
@@ -130,7 +134,7 @@ pub fn sensor(t: &str) -> (String, bool) {
     let mut kena = false;
     let mut i = 0;
     while i < ch.len() {
-        let awal = ch[i].is_ascii_digit() || (ch[i] == '+' && ch.get(i + 1).is_some_and(|c| c.is_ascii_digit() || *c == ' '));
+        let awal = ch[i].is_ascii_digit() || (matches!(ch[i], '+' | '(') && ch.get(i + 1).is_some_and(|c| c.is_ascii_digit() || *c == ' '));
         if !awal {
             out.push(ch[i]);
             i += 1;
@@ -138,7 +142,7 @@ pub fn sensor(t: &str) -> (String, bool) {
         }
         let mut j = i;
         let mut digit = 0;
-        while j < ch.len() && (ch[j].is_ascii_digit() || matches!(ch[j], '-' | ' ' | '.' | '+')) {
+        while j < ch.len() && (ch[j].is_ascii_digit() || matches!(ch[j], '-' | ' ' | '.' | '+' | '(' | ')' | '/' | '_')) {
             if ch[j].is_ascii_digit() {
                 digit += 1;
             }
@@ -163,8 +167,72 @@ pub fn sensor(t: &str) -> (String, bool) {
     (out, kena)
 }
 
-/// (status_samping, no_surat, no_reg_nota, no_skpd, kode_billing) yang sudah ada di database.
-type BarisLama = (Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
+use rusqlite::types::Value;
+
+fn vt(x: Option<String>) -> Value {
+    x.map(Value::Text).unwrap_or(Value::Null)
+}
+fn vi(x: Option<i64>) -> Value {
+    x.map(Value::Integer).unwrap_or(Value::Null)
+}
+fn vf(x: Option<f64>) -> Value {
+    x.map(Value::Real).unwrap_or(Value::Null)
+}
+
+enum Hasil {
+    Baru,
+    Sama,
+    Beda(Vec<String>),
+}
+
+/// Impor hanya menambah: baris baru ditulis; baris yang sudah ada dibandingkan dan TIDAK ditimpa.
+fn tambah_atau_bandingkan(
+    tx: &rusqlite::Transaction,
+    tabel: &str,
+    kunci: &[(&str, Value)],
+    kolom: &[(&str, Value)],
+) -> Result<Hasil, DataError> {
+    let syarat: Vec<String> = kunci.iter().enumerate().map(|(i, (k, _))| format!("{k}=?{}", i + 1)).collect();
+    let pilih: Vec<&str> = kolom.iter().map(|(k, _)| *k).collect();
+    let sql = format!("SELECT {} FROM {tabel} WHERE {}", if pilih.is_empty() { "1".to_string() } else { pilih.join(",") }, syarat.join(" AND "));
+    let nilai_kunci: Vec<&Value> = kunci.iter().map(|(_, v)| v).collect();
+    let lama: Option<Vec<Value>> = tx
+        .query_row(&sql, rusqlite::params_from_iter(nilai_kunci.iter()), |r| {
+            (0..pilih.len().max(1)).map(|i| r.get::<_, Value>(i)).collect()
+        })
+        .optional()?;
+    match lama {
+        None => {
+            let semua: Vec<&(&str, Value)> = kunci.iter().chain(kolom.iter()).collect();
+            let nama: Vec<&str> = semua.iter().map(|(k, _)| *k).collect();
+            let tanda: Vec<String> = (1..=semua.len()).map(|i| format!("?{i}")).collect();
+            tx.execute(
+                &format!("INSERT INTO {tabel}({}) VALUES({})", nama.join(","), tanda.join(",")),
+                rusqlite::params_from_iter(semua.iter().map(|(_, v)| v)),
+            )?;
+            Ok(Hasil::Baru)
+        }
+        Some(l) => {
+            let beda: Vec<String> = kolom
+                .iter()
+                .zip(l.iter())
+                .filter(|((_, baru), lama)| baru != *lama)
+                .map(|((k, baru), lama)| format!("{k}: {lama:?} → {baru:?}"))
+                .collect();
+            Ok(if beda.is_empty() { Hasil::Sama } else { Hasil::Beda(beda) })
+        }
+    }
+}
+
+fn lapor_beda(run: &mut RunRecord, nama: &str, beda: Vec<String>) {
+    run.tambah(
+        nama,
+        "sama dengan database",
+        &format!("xlsx berbeda dengan database ({}); tidak diubah — perubahan harus lewat keputusan Head of Tax Operations", beda.join("; ")),
+        Verdict::Blocked,
+    );
+}
+
 
 fn serial_ke_tanggal(f: f64) -> Option<NaiveDate> {
     if !(1.0..=2_958_465.0).contains(&f) {
@@ -208,18 +276,23 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
     let mut n_wil = 0;
     for b in wilayah.baris() {
         let Some(kode) = b.teks("Kode Wilayah") else { continue };
-        tx.execute(
-            "INSERT INTO wilayah(kode,nama,tarif_denda_bulan,maks_bulan_denda,batas_denda_persen) VALUES(?1,?2,?3,?4,?5)
-             ON CONFLICT(kode) DO UPDATE SET nama=excluded.nama, tarif_denda_bulan=excluded.tarif_denda_bulan,
-               maks_bulan_denda=excluded.maks_bulan_denda, batas_denda_persen=excluded.batas_denda_persen",
-            params![
-                kode,
-                b.teks("Nama").unwrap_or_default(),
-                b.angka("Tarif Denda per Bulan"),
-                b.bulat("Maks Bulan Denda"),
-                b.angka("Batas Denda (% pokok)")
+        match tambah_atau_bandingkan(
+            &tx,
+            "wilayah",
+            &[("kode", Value::Text(kode.clone()))],
+            &[
+                ("nama", vt(b.teks_s("Nama"))),
+                ("tarif_denda_bulan", vf(b.angka("Tarif Denda per Bulan"))),
+                ("maks_bulan_denda", vi(b.bulat("Maks Bulan Denda"))),
+                ("batas_denda_persen", vf(b.angka("Batas Denda (% pokok)"))),
             ],
-        )?;
+        )? {
+            Hasil::Beda(d) => {
+                lapor_beda(&mut run, &format!("wilayah {kode}"), d);
+                continue;
+            }
+            Hasil::Baru | Hasil::Sama => {}
+        }
         n_wil += 1;
     }
     run.tambah("sheet Wilayah", "semua baris berkode", &format!("{n_wil} wilayah"), Verdict::Pass);
@@ -236,11 +309,24 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             run.tambah(&format!("toko {kode}"), "wilayah terdaftar", &format!("wilayah {} tidak ada", wil.unwrap_or_default()), Verdict::Fail);
             continue;
         }
-        tx.execute(
-            "INSERT INTO toko(kode,klien,nama,alamat,wilayah,status) VALUES(?1,?2,?3,?4,?5,?6)
-             ON CONFLICT(kode) DO UPDATE SET nama=excluded.nama, alamat=excluded.alamat, wilayah=excluded.wilayah, status=excluded.status",
-            params![kode, klien, b.teks("Nama Toko"), b.teks("Alamat").map(|t| sensor(&t).0), wil, b.teks("Status Toko")],
-        )?;
+        match tambah_atau_bandingkan(
+            &tx,
+            "toko",
+            &[("kode", Value::Text(kode.clone()))],
+            &[
+                ("klien", Value::Text(klien.to_string())),
+                ("nama", vt(b.teks_s("Nama Toko"))),
+                ("alamat", vt(b.teks_s("Alamat"))),
+                ("wilayah", vt(wil.clone())),
+                ("status", vt(b.teks_s("Status Toko"))),
+            ],
+        )? {
+            Hasil::Beda(d) => {
+                lapor_beda(&mut run, &format!("toko {kode}"), d);
+                continue;
+            }
+            Hasil::Baru | Hasil::Sama => {}
+        }
         n_toko += 1;
     }
     run.tambah("sheet Toko", "semua baris berkode", &format!("{n_toko} toko"), Verdict::Pass);
@@ -321,30 +407,38 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             }
             None => (None, false),
         };
-        tx.execute(
-            "INSERT INTO objek(id,toko,jenis,lebar_cm,tinggi_cm,muka,teks_sumber,ukuran_nota,masa_awal,masa_akhir,status,tgl_tutup,no_surat_tutup,catatan)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
-             ON CONFLICT(id) DO UPDATE SET toko=excluded.toko, jenis=excluded.jenis, lebar_cm=excluded.lebar_cm,
-               tinggi_cm=excluded.tinggi_cm, muka=excluded.muka, teks_sumber=excluded.teks_sumber, ukuran_nota=excluded.ukuran_nota,
-               masa_awal=excluded.masa_awal, masa_akhir=excluded.masa_akhir, status=excluded.status,
-               tgl_tutup=excluded.tgl_tutup, no_surat_tutup=excluded.no_surat_tutup, catatan=excluded.catatan",
-            params![
-                id,
-                kode_toko,
-                oid.jenis.to_string(),
-                ukuran[0],
-                ukuran[1],
-                ukuran[2],
-                b.teks("Jenis Reklame (teks sumber)").map(|t| sensor(&t).0),
-                b.teks("Ukuran di Nota Bapenda"),
-                masa_awal.map(|t| t.to_string()),
-                masa_akhir.map(|t| t.to_string()),
-                b.teks("Status Objek"),
-                tgl_tutup.map(|t| t.to_string()),
-                b.teks("No. Surat Penutupan"),
-                catatan,
+        if let (Some(aw), Some(ak)) = (masa_awal, masa_akhir) {
+            if aw > ak {
+                run.tambah(&nama, "masa awal ≤ masa akhir", &format!("masa awal {aw} setelah masa akhir {ak}"), Verdict::Fail);
+                continue;
+            }
+        }
+        match tambah_atau_bandingkan(
+            &tx,
+            "objek",
+            &[("id", Value::Text(id.clone()))],
+            &[
+                ("toko", Value::Text(kode_toko.clone())),
+                ("jenis", Value::Text(oid.jenis.to_string())),
+                ("lebar_cm", vi(ukuran[0])),
+                ("tinggi_cm", vi(ukuran[1])),
+                ("muka", vi(ukuran[2])),
+                ("teks_sumber", vt(b.teks_s("Jenis Reklame (teks sumber)"))),
+                ("ukuran_nota", vt(b.teks_s("Ukuran di Nota Bapenda"))),
+                ("masa_awal", vt(masa_awal.map(|t| t.to_string()))),
+                ("masa_akhir", vt(masa_akhir.map(|t| t.to_string()))),
+                ("status", vt(b.teks_s("Status Objek"))),
+                ("tgl_tutup", vt(tgl_tutup.map(|t| t.to_string()))),
+                ("no_surat_tutup", vt(b.teks_s("No. Surat Penutupan"))),
+                ("catatan", vt(catatan)),
             ],
-        )?;
+        )? {
+            Hasil::Beda(d) => {
+                lapor_beda(&mut run, &nama, d);
+                continue;
+            }
+            Hasil::Baru | Hasil::Sama => {}
+        }
         if ukuran.iter().any(|u| u.is_none()) {
             run.tambah(&nama, "ukuran lengkap", "tersimpan tanpa ukuran", Verdict::Conditional("ukuran perlu diukur".into()));
         }
@@ -373,13 +467,24 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             run.tambah(&format!("foto {file}"), "objek terdaftar", &format!("objek {id} tidak ada"), Verdict::Fail);
             continue;
         }
-        let kondisi = b.teks("Kondisi / Catatan").map(|c| sensor(&c).0);
-        tx.execute(
-            "INSERT INTO foto(objek,nama_file,tanggal,sumber,kondisi,status) VALUES(?1,?2,?3,?4,?5,?6)
-             ON CONFLICT(objek,nama_file) DO UPDATE SET tanggal=excluded.tanggal, sumber=excluded.sumber,
-               kondisi=excluded.kondisi, status=excluded.status",
-            params![id, file, b.teks("Tanggal Foto"), b.teks("Sumber").map(|t| sensor(&t).0), kondisi, b.teks("Status Foto")],
-        )?;
+        let kondisi = b.teks_s("Kondisi / Catatan");
+        match tambah_atau_bandingkan(
+            &tx,
+            "foto",
+            &[("objek", Value::Text(id.clone())), ("nama_file", Value::Text(file.clone()))],
+            &[
+                ("tanggal", vt(b.teks_s("Tanggal Foto"))),
+                ("sumber", vt(b.teks_s("Sumber"))),
+                ("kondisi", vt(kondisi)),
+                ("status", vt(b.teks_s("Status Foto"))),
+            ],
+        )? {
+            Hasil::Beda(d) => {
+                lapor_beda(&mut run, &format!("foto {file}"), d);
+                continue;
+            }
+            Hasil::Baru | Hasil::Sama => {}
+        }
         n_foto += 1;
     }
     run.tambah("sheet Foto", "foto dengan objek terdaftar", &format!("{n_foto} foto"), Verdict::Pass);
@@ -473,66 +578,51 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         }
         let samping_teks = samping.map(|s| format!("{s:?}"));
 
-        // Konflik dengan database dicek SEBELUM menulis apa pun.
-        let lama: Option<BarisLama> = tx
-            .query_row(
-                "SELECT status_samping,no_surat,no_reg_nota,no_skpd,kode_billing FROM pengurusan WHERE id=?1",
-                [&sid],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
-            )
-            .optional()?;
+        if tgl_spk.is_some_and(|t| t > sekarang_wita().date_naive()) {
+            run.tambah(&nama, "Tgl SPK tidak di masa depan", &format!("Tgl SPK {}", tgl_spk.unwrap_or_default()), Verdict::Fail);
+            continue;
+        }
+        // Konflik dengan database dicek SEBELUM menulis apa pun; impor tidak pernah menimpa.
         let gerbang_lama: Option<Gerbang> = tx
             .query_row("SELECT ke FROM gerbang_log WHERE pengurusan=?1 ORDER BY id DESC LIMIT 1", [&sid], |r| r.get::<_, String>(0))
             .optional()?
             .and_then(|k| Gerbang::dari_label(&k));
-        if let Some((s_lama, su, re, sk, bi)) = &lama {
-            let mut beda = vec![];
-            if *s_lama != samping_teks {
-                beda.push(format!("status samping {:?} → {:?}", s_lama, samping_teks));
-            }
-            if gerbang_lama != dicapai {
-                beda.push(format!(
+        let sudah_ada = tx.query_row("SELECT 1 FROM pengurusan WHERE id=?1", [&sid], |_| Ok(())).optional()?.is_some();
+        if sudah_ada && gerbang_lama != dicapai {
+            lapor_beda(
+                &mut run,
+                &nama,
+                vec![format!(
                     "gerbang {} → {}",
                     gerbang_lama.map(|g| g.label()).unwrap_or("-"),
                     dicapai.map(|g| g.label()).unwrap_or("-")
-                ));
-            }
-            for (j, l, n) in [("surat", su, &surat), ("REG", re, &reg), ("SKPD", sk, &skpd), ("billing", bi, &billing)] {
-                if l.is_some() && l != n {
-                    beda.push(format!("{j} {:?} → {:?}", l, n));
-                }
-            }
-            if !beda.is_empty() {
-                run.tambah(
-                    &nama,
-                    "sama dengan database",
-                    &format!("xlsx berbeda dengan database ({}); tidak diubah — gunakan `atax siklus naik` atau keputusan Head of Tax Operations", beda.join("; ")),
-                    Verdict::Blocked,
-                );
+                )],
+            );
+            continue;
+        }
+        match tambah_atau_bandingkan(
+            &tx,
+            "pengurusan",
+            &[("id", Value::Text(sid.clone()))],
+            &[
+                ("objek", Value::Text(oid.clone())),
+                ("periode", vt(b.teks_s("Periode"))),
+                ("jenis", Value::Text(jenis.to_string())),
+                ("tgl_spk_diterima", vt(tgl_spk.map(|t| t.to_string()))),
+                ("status_samping", vt(samping_teks.clone())),
+                ("catatan", vt(b.teks_s("Catatan"))),
+                ("no_surat", vt(surat.clone())),
+                ("no_reg_nota", vt(reg.clone())),
+                ("no_skpd", vt(skpd.clone())),
+                ("kode_billing", vt(billing.clone())),
+            ],
+        )? {
+            Hasil::Beda(d) => {
+                lapor_beda(&mut run, &nama, d);
                 continue;
             }
+            Hasil::Baru | Hasil::Sama => {}
         }
-
-        tx.execute(
-            "INSERT INTO pengurusan(id,objek,periode,jenis,tgl_spk_diterima,status_samping,catatan,no_surat,no_reg_nota,no_skpd,kode_billing)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
-             ON CONFLICT(id) DO UPDATE SET objek=excluded.objek, periode=excluded.periode, jenis=excluded.jenis,
-               tgl_spk_diterima=excluded.tgl_spk_diterima, catatan=excluded.catatan,
-               no_surat=excluded.no_surat, no_reg_nota=excluded.no_reg_nota, no_skpd=excluded.no_skpd, kode_billing=excluded.kode_billing",
-            params![
-                sid,
-                oid,
-                b.teks("Periode"),
-                jenis.to_string(),
-                tgl_spk.map(|t| t.to_string()),
-                samping_teks,
-                b.teks("Catatan").map(|c| sensor(&c).0),
-                surat,
-                reg,
-                skpd,
-                billing,
-            ],
-        )?;
         n_sik += 1;
         if let (Some(dc), None) = (dicapai, gerbang_lama) {
             for (jenis_b, no) in [("surat", &surat), ("nota", &reg), ("skpd", &skpd), ("billing", &billing)] {

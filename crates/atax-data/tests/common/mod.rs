@@ -187,3 +187,35 @@ pub fn buat_xlsx(dir: &Path, nama: &str, objek: &[[&str; 8]], siklus: &[[&str; 1
 }
 
 pub const OBJ_OK: [&str; 8] = ["R919-PS", "R919", "PS", "155", "240", "2", "2027-10-25", ""];
+
+/// Salin xlsx lalu isi satu kolom (ditambahkan bila belum ada) di semua baris data satu sheet.
+pub fn tambah_kolom(src: &Path, sheet: &str, judul: &str, nilai: &str) -> PathBuf {
+    use calamine::{open_workbook_auto, Reader, Data};
+    let mut wb_in = open_workbook_auto(src).unwrap();
+    let nama: Vec<String> = wb_in.sheet_names().to_vec();
+    let out = src.with_file_name(format!("{}-{}.xlsx", src.file_stem().unwrap().to_string_lossy(), judul.len()));
+    let mut wb = Workbook::new();
+    for n in nama {
+        let r = wb_in.worksheet_range(&n).unwrap();
+        let ws = wb.add_worksheet().set_name(&n).unwrap();
+        let lebar = r.width();
+        let mut kol_baru = None;
+        for (i, row) in r.rows().enumerate() {
+            for (c, v) in row.iter().enumerate() {
+                match v {
+                    Data::String(s) => { ws.write(i as u32, c as u16, s.as_str()).unwrap(); }
+                    Data::Float(f) => { ws.write(i as u32, c as u16, *f).unwrap(); }
+                    Data::Int(x) => { ws.write(i as u32, c as u16, *x as f64).unwrap(); }
+                    _ => {}
+                }
+                if i == 0 && n == sheet && matches!(v, Data::String(s) if s == judul) { kol_baru = Some(c); }
+            }
+            if n == sheet {
+                let c = *kol_baru.get_or_insert(lebar);
+                if i == 0 { ws.write(0, c as u16, judul).unwrap(); } else { ws.write(i as u32, c as u16, nilai).unwrap(); }
+            }
+        }
+    }
+    wb.save(&out).unwrap();
+    out
+}
