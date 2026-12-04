@@ -184,7 +184,8 @@ fn k7_bersih() {
 #[test]
 fn k7_repo() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let report = run(&root, false);\n    assert_eq!(report["summary"]["failed"], 0, "{report}");
+    let report = run(&root, false);
+    assert_eq!(report["summary"]["failed"], 0, "{report}");
 }
 
 #[test]
