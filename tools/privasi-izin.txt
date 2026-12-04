@@ -8,3 +8,4 @@ docs/runs/2026-12-04-tahap-1.md:9:jumlah agregat tabel sintetis [sha256=1e4fcdc0
 docs/superpowers/plans/2026-12-04-tahap-1-pilar-stalagmit.md:15:contoh pembulatan dimensi sintetis [sha256=fb12421abfeed08612cdd844e48917416fbca446a7db9310336f8019aecbe976]
 docs/superpowers/plans/2026-12-04-tahap-1-pilar-stalagmit.md:189:contoh pembulatan dimensi sintetis [sha256=96543f862e4afbaf31f7e3fcde7720c671e1401d956b9f5c00ea2063abcbdf9d]
 docs/tugas/2026-12-04-audit9-tanggal-dan-sisa.md:10:contoh tanggal rusak untuk tes [sha256=dc926c4921b76516272fce73ed8f59bb93386b59dd27c55af40fe6a8c3fc45f6]
+docs/register-keputusan.md:6:baris keputusan K-018 berisi tanggal dan nomor contoh sintetis [sha256=151965796fc05ec8ab9ccb72e42337f03e1f191a08c0b29e2476b80c8b572981]
