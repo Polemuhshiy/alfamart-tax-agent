@@ -184,7 +184,7 @@ fn k7_bersih() {
 #[test]
 fn k7_repo() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let report = run(&root, false); if report["summary"]["failed"] != 0 { panic!("{}", report); }
+    assert_eq!(run(&root, false)["summary"]["failed"], 0);
 }
 
 #[test]
@@ -216,6 +216,3 @@ fn k6_lingkup_k014() {
     check(t.path(), "privasi", "FAIL");
 }
 
-
-#[test]
-fn debug_hash_one() { let root=PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."); let s=fs::read_to_string(root.join("docs/tugas/T-13-audit10-jalur-bobol.md")).unwrap(); let d=tempdir().unwrap(); let p=d.path().join("x"); fs::write(&p,s.lines().nth(14).unwrap()).unwrap(); let h=atax_core::sha256_file(&p).unwrap(); panic!("HASH={} LEN={}",h,h.len()); }
