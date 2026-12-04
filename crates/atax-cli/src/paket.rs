@@ -86,12 +86,9 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
         return Err("manifest hash kosong".into());
     }
     for p in files {
-        let mut components = p.components().filter(|c| !matches!(c, std::path::Component::CurDir));
-        let is_core = ["alfamart-tax-agent", "references", "seeds-core"]
-            .iter()
-            .all(|want| components.next().is_some_and(|got| got.as_os_str() == *want));
-        if !is_core { continue; }
-        let n = components.collect::<PathBuf>().to_string_lossy().replace('\\', "/");
+        let normalized = p.to_string_lossy().replace('\\', "/");
+        let normalized = normalized.trim_start_matches("./");
+        let Some(n) = normalized.strip_prefix("alfamart-tax-agent/references/seeds-core/") else { continue; };
         let h = expected.remove(n.as_str());
         if h.is_none()
             || root
