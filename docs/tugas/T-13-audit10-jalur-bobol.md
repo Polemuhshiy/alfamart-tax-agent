@@ -34,7 +34,7 @@ Branch `codex/t13-jalur-bobol` · commit implementasi K-018 · WITA 2026-12-04
 | K5 | PASS | Tes audit2 status samping + log impor; `impor.rs:741` memakai `dari='T0'`, `sumber='impor'`; `simpan.rs:47-53` memblokir kenaikan Batal/Tertahan |
 | K6 | PASS | Tes CLI `verdict_conditional_tanpa_alasan_ditolak` dan tipe verdict |
 | K7 | PASS | Tes ekspor lintas platform non-symlink; symlink tetap diuji unix-only |
-| K8 | NOT RUN | Workflow matrix ubuntu-latest/windows-latest sudah ditambahkan; menunggu run GitHub setelah push |
+| K8 | FAIL | Run [47358298072](https://github.com/Polemuhshiy/alfamart-tax-agent/actions/runs/47358298072): ubuntu-latest PASS, windows-latest gagal pada `cargo test` (k7_repo validator manifest); perlu tindak lanjut Hermes sebelum PASS |
 | K9 | PASS | `atax periksa paket --root .` → kode 0; izin 43 → 12 entri, hanya temuan sintetis beralasan yang tersisa |
 
 Perintah dijalankan:
@@ -43,9 +43,9 @@ Perintah dijalankan:
 - `cargo clippy --workspace --all-targets -- -D warnings` → lulus.
 - `atax periksa paket --root .` → JSON 6/6 PASS, kode keluar 0.
 
-Belum beres / BLOCKED / NOT RUN: K8 belum memiliki URL run CI sampai commit ini dipush; uji Windows menunggu GitHub Actions.
+Belum beres / BLOCKED / NOT RUN: K8 FAIL di Windows pada run 47358298072; jangan menyatakan T-13 PASS sampai kegagalan Windows diperbaiki dan diverifikasi ulang.
 
-Langkah berikutnya: push branch dan lampirkan URL run matrix CI – pemilik Codex, diaudit Hermes.
+Langkah berikutnya: reproduksi dan perbaiki kegagalan `k7_repo` Windows, lalu ulangi matrix CI – pemilik Codex, diaudit Hermes.
 
 ## Laporan audit
 ## Keputusan Direktur kerja
