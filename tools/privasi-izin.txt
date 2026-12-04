@@ -41,3 +41,5 @@ docs/superpowers/plans/2026-12-04-tahap-1-pilar-stalagmit.md:15:contoh pembulata
 docs/superpowers/plans/2026-12-04-tahap-1-pilar-stalagmit.md:189:contoh pembulatan dimensi pecahan [sha256=96543f862e4afbaf31f7e3fcde7720c671e1401d956b9f5c00ea2063abcbdf9d]
 docs/tugas/T-13-audit10-jalur-bobol.md:15:contoh sintetis untuk kriteria uji penolakan [sha256=5ff7d7bfdb55970045bb12d310427b011644fb6189551cc8031598eb99bd7ead]
 docs/tugas/T-13-audit10-jalur-bobol.md:16:contoh sintetis untuk kriteria uji penolakan [sha256=2a48ba8fac566b166a713c29c0828b5528e5aa26200bb55fd5824ea492798815]
+docs/register-keputusan.md:36:ID keputusan K-018 dan tanggal WITA [sha256=1bb8239bc849b134c1605113af808400959d0cced0e646a66681d0910435c95b]
+docs/runs/2026-12-05-pemulihan-main.md:3:ID run bertanggal dan waktu WITA laporan [sha256=f108fbcaacdec66f5ac5c39c839c54bb85a4e5ba83b77171079c223ec921c4e8]
