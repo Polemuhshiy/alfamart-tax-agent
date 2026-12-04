@@ -128,7 +128,7 @@ impl Baris<'_> {
 }
 
 /// Kode/ID baku: huruf besar ASCII, angka, '-' atau '/'; diawali dan diakhiri huruf/angka;
-/// tanpa '--' atau '//'; tidak memuat nomor panjang (≥9 digit berturut, mis. HP).
+/// tanpa '--' atau '//'; tidak memuat nomor panjang (deret ≥9 digit menurut aturan sensor, mis. HP).
 pub fn kode_baku(k: &str) -> bool {
     let ok_char = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-' || c == '/';
     let ujung = |c: Option<char>| c.is_some_and(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
@@ -139,19 +139,27 @@ pub fn kode_baku(k: &str) -> bool {
         && !k.contains("--")
         && !k.contains("//")
         && !k.split(|c: char| !c.is_ascii_digit()).any(|d| d.len() >= 9)
+        // tiap bagian yang dipisah '/' diperiksa sendiri: "R802-BS-2/2024-2025" sah, "0812-3456-7890" tidak
+        && !k.split('/').any(|bagian| sensor(bagian).1)
 }
 
 /// Berkas bukti (≥T6) harus dokumen nyata: PDF, JPEG atau PNG, minimal 1 KB. Mengembalikan sha256.
 pub fn periksa_berkas(path: &Path) -> Result<String, DataError> {
+    // hanya file biasa (bukan pipa/perangkat), dibaca SEKALI; hash dihitung dari isi yang sama yang diperiksa
+    let meta = std::fs::metadata(path)?;
+    if !meta.is_file() {
+        return Err(DataError::Format(format!("{} bukan file biasa", kutip(&path.display().to_string()))));
+    }
     let isi = std::fs::read(path)?;
     if isi.len() < 1024 {
-        return Err(DataError::Format(format!("berkas {} terlalu kecil ({} byte)", path.display(), isi.len())));
+        return Err(DataError::Format(format!("berkas {} terlalu kecil ({} byte)", kutip(&path.display().to_string()), isi.len())));
     }
     let dikenal = isi.starts_with(b"%PDF") || isi.starts_with(&[0xFF, 0xD8, 0xFF]) || isi.starts_with(&[0x89, b'P', b'N', b'G']);
     if !dikenal {
-        return Err(DataError::Format(format!("berkas {} bukan PDF/JPEG/PNG", path.display())));
+        return Err(DataError::Format(format!("berkas {} bukan PDF/JPEG/PNG", kutip(&path.display().to_string()))));
     }
-    Ok(sha256_file(path)?)
+    use sha2::{Digest, Sha256};
+    Ok(Sha256::digest(&isi).iter().map(|b| format!("{b:02x}")).collect())
 }
 
 use rusqlite::types::Value;
@@ -612,7 +620,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
                 Gerbang::T3 => surat.clone().map(|n| (Some("surat".to_string()), Some(n))),
                 Gerbang::T4 => reg.clone().map(|n| (Some("nota".to_string()), Some(n))),
                 Gerbang::T5 => match (&skpd, &billing) {
-                    (Some(s), Some(k)) => Some((Some("skpd+billing".to_string()), Some(format!("{s} | {k}")))),
+                    (Some(_), Some(k)) => Some((Some("billing".to_string()), Some(k.clone()))),
                     _ => None,
                 },
                 _ => None,

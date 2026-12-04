@@ -10,6 +10,7 @@ chrono.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
 rusqlite = { version = "0.37", features = ["bundled"] }
 calamine = "0.31"
 rust_xlsxwriter = "0.92"

@@ -44,6 +44,13 @@ fn ambil(db: &Db, sql: &str) -> Result<Vec<Vec<rusqlite::types::Value>>, DataErr
 }
 
 pub fn ekspor_xlsx(db: &Db, path: &Path) -> Result<RunRecord, DataError> {
+    // ekspor tidak pernah menimpa file apa pun (termasuk database itu sendiri)
+    if path.exists() {
+        return Err(DataError::Format(format!(
+            "file tujuan {} sudah ada; ekspor tidak menimpa — pilih nama baru",
+            kutip(&path.display().to_string())
+        )));
+    }
     let mut run = RunRecord::baru("Tax.Data");
     let mut wb = Workbook::new();
 

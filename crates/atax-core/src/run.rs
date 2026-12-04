@@ -17,7 +17,7 @@ pub fn sekarang_wita() -> DateTime<FixedOffset> {
 
 static PENCACAH: AtomicU64 = AtomicU64::new(0);
 
-/// ID unik: `<awalan>-YYYYMMDD-HHMMSS-<8 hex>`.
+/// ID unik: `<awalan>-YYYYMMDDTHHMMSS-<8 huruf>`.
 pub fn id_baru(awalan: &str) -> String {
     let t = sekarang_wita();
     let n = PENCACAH.fetch_add(1, Ordering::Relaxed);
@@ -26,7 +26,9 @@ pub fn id_baru(awalan: &str) -> String {
     h.update(n.to_le_bytes());
     h.update(std::process::id().to_le_bytes());
     let d = h.finalize();
-    format!("{awalan}-{}-{:02x}{:02x}{:02x}{:02x}", t.format("%Y%m%d-%H%M%S"), d[0], d[1], d[2], d[3])
+    // akhiran 8 huruf a–z: tidak ada deret angka ≥9 sehingga ID tidak terkena sensor
+    let akhiran: String = d[..8].iter().map(|b| (b'a' + b % 26) as char).collect();
+    format!("{awalan}-{}T{}-{akhiran}", t.format("%Y%m%d"), t.format("%H%M%S"))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

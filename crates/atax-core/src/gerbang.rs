@@ -160,7 +160,23 @@ pub fn nomor_bukti_sah(nomor: &str) -> bool {
     if !token.is_empty() {
         semua.push(token);
     }
-    !semua.iter().any(|t| PENANDA.contains(&t.as_str()))
+    // gabungkan huruf tunggal berurutan: "N-A" -> "NA", "T.B.D" -> "TBD"
+    let mut gabung = vec![];
+    let mut tunggal = String::new();
+    for t in &semua {
+        if t.len() == 1 && t.chars().all(|c| c.is_ascii_alphabetic()) {
+            tunggal.push_str(t);
+        } else {
+            if !tunggal.is_empty() {
+                gabung.push(std::mem::take(&mut tunggal));
+            }
+            gabung.push(t.clone());
+        }
+    }
+    if !tunggal.is_empty() {
+        gabung.push(tunggal);
+    }
+    !semua.iter().chain(gabung.iter()).any(|t| PENANDA.contains(&t.as_str()))
 }
 
 /// Penyetuju yang sah untuk gerbang ≥T6. Identitas belum diautentikasi: ini klaim teks yang tercatat.
