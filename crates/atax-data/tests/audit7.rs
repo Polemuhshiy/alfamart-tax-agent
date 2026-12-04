@@ -16,7 +16,11 @@ fn pesan_galat_tidak_membocorkan_nomor() {
     let r = impor_base(&mut db, &x, "ALFAMART").unwrap();
     db.simpan_run(&r).unwrap();
     let j = json_run(&db);
-    assert!(!j.contains("3456") && !j.contains("67890"), "{j}");
+    // Periksa hanya bagian "cek" (pesan ke pengguna). Timestamp run memakai
+    // nanodetik, sehingga deret seperti "3456" bisa muncul secara kebetulan
+    // (~0,1% per run) dan membuat tes merah acak — bukan kebocoran.
+    let cek = j.split("\"cek\":").nth(1).expect("json run memuat cek");
+    assert!(!cek.contains("3456") && !cek.contains("67890"), "{j}");
 }
 
 #[test]
