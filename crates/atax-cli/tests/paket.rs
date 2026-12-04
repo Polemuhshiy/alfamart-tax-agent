@@ -219,8 +219,12 @@ fn k6_lingkup_k014() {
 
 #[test]
 fn cetak_hash_laporan() {
-    let d=tempdir().unwrap();
+    let d = tempdir().unwrap();
+    let mut out = String::new();
     for (n, s) in [("k8", "| K8 | PASS | Run [47362088865](https://github.com/Polemuhshiy/alfamart-tax-agent/actions/runs/47362088865): ubuntu-latest dan windows-latest hijau; cargo test, clippy, dan validator selesai |"), ("blocked", "Belum beres / BLOCKED / NOT RUN: tidak ada; verifikasi lokal dan CI sudah hijau; menunggu audit Hermes."), ("next", "Langkah berikutnya: audit Hermes – pemilik Codex, auditor Hermes.")] {
-        let p=d.path().join(n); fs::write(&p,s).unwrap(); panic!("HASH {n} {}", atax_core::sha256_file(&p).unwrap());
+        let p = d.path().join(n);
+        fs::write(&p, s).unwrap();
+        out.push_str(&format!("HASH {n} {}\\n", atax_core::sha256_file(&p).unwrap()));
     }
+    panic!("{out}");
 }
