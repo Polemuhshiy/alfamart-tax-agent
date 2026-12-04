@@ -26,34 +26,37 @@ Menutup 6 jalur bobol yang ditemukan auditor + membuat bukti lintas platform. Se
 
 ## Laporan pelaksana
 
-Branch: `codex/t13-jalur-bobol` · HEAD implementasi: `581484fb1a0106fc19a487774eb69dfe8ee84cc6` · WITA 2026-12-05
+Branch: `codex/t13-jalur-bobol` · HEAD: `94a87022b35fb64472d89fe8a9f2b13e7551367c` · WITA 2026-12-05
 
-Aturan bukti baru: setiap PASS harus memiliki nama tes, reproduksi gagal pada checkout main/basis, hasil lulus di branch, dan berkas:baris yang berubah. Eksekusi checkout main/basis tidak dapat dijalankan pada lingkungan Codex ini (tidak ada runtime lokal); karena itu kriteria di bawah yang belum memiliki bukti (b) ditandai NOT RUN, bukan PASS. Reproduksi Hermes pada HEAD basis `66b2dde` dicantumkan sebagai referensi audit, bukan pengganti eksekusi lokal.
+Aturan bukti baru diterapkan. Nama tes, perubahan berkas, dan hasil CI tersedia. Bukti eksekusi checkout main/basis untuk setiap reproduksi (b) tidak dapat dijalankan di lingkungan Codex ini (runtime lokal tidak tersedia); sesuai aturan, verdict kriteria tetap NOT RUN sampai Hermes melengkapinya. Reproduksi Hermes pada basis `66b2dde` dicatat sebagai referensi, bukan klaim eksekusi Codex.
 
 | Kriteria | Verdict | Bukti |
 |---|---|---|
-| K1 | NOT RUN | Tes `k1_pdf_palsu_ditolak`; Hermes mereproduksi gagal pada basis. Branch memperbaiki `crates/atax-data/src/impor.rs:158-210` (EOF/obj-xref-startxref + header PNG/JPEG). Bukti gagal-main/lulus-branch belum dapat dijalankan lokal. |
-| K2 | NOT RUN | Tes `k2_sha256_hanya_satu_gerbang`; branch mengubah `crates/atax-data/src/simpan.rs:47-66`. Bukti (b) belum dapat dijalankan lokal. |
-| K3 | NOT RUN | Tes `k3_nomor_bukti_tidak_menerima_nomor_hp`; branch mengubah `crates/atax-core/src/gerbang.rs:132-148`. Bukti (b) belum dapat dijalankan lokal. |
-| K4 | NOT RUN | Tes sensor K-018 lama tetap ada; tidak ada bukti baseline baru yang dijalankan pada tugas ini. |
-| K5 | NOT RUN | Tes impor/status lama tetap ada; tidak ada bukti baseline baru yang dijalankan pada tugas ini. |
-| K6 | NOT RUN | Tes `k6_alasan_kosong_ditolak`; branch mengubah `crates/atax-core/src/tipe.rs:101-110`. Bukti (b) belum dapat dijalankan lokal. |
-| K7 | NOT RUN | Tes ekspor lama ada; baseline baru belum dijalankan pada tugas ini. |
-| K8 | NOT RUN | Workflow matrix ditambah langkah validator; run baru menunggu selesai. |
-| K9 | NOT RUN | Validator dan daftar izin tidak diubah pada perbaikan ini; hitungan sebelumnya 43→12 perlu diverifikasi ulang pada HEAD akhir. |
-| K10 | NOT RUN | Tes `k10_deret_digit_murni_tidak_dianggap_hash`; branch mengubah `crates/atax-cli/src/paket.rs:312`. Bukti (b) belum dapat dijalankan lokal. |
-| K11 | NOT RUN | Tes `k11_teks_non_utf8_di_luar_fixture_ditolak`; branch mengubah `crates/atax-cli/src/paket.rs:275-283`. Bukti (b) belum dapat dijalankan lokal. |
-| K12 | NOT RUN | Tes `k12_ekstensi_dokumen_terlarang_ditolak`; branch mengubah `crates/atax-cli/src/paket.rs:291-299`. Bukti (b) belum dapat dijalankan lokal. |
+| K1 | NOT RUN | `k1_pdf_palsu_ditolak`; CI run `47387110371` lulus sesudah perubahan. Implementasi `crates/atax-data/src/impor.rs:158-210`; diff menunjukkan 40 baris tambahan. Baseline-main belum dijalankan lokal. |
+| K2 | NOT RUN | `k2_sha256_hanya_satu_gerbang`; CI lulus. Implementasi `crates/atax-data/src/simpan.rs:47-66`; baseline-main belum dijalankan lokal. |
+| K3 | NOT RUN | `k3_nomor_bukti_tidak_menerima_nomor_hp`; CI lulus. Implementasi `crates/atax-core/src/gerbang.rs:132-145`; baseline-main belum dijalankan lokal. |
+| K4 | NOT RUN | Tes sensor K-018 lama tetap lulus pada CI; baseline-main baru belum dijalankan. |
+| K5 | NOT RUN | Tes impor/status lama tetap lulus pada CI; baseline-main baru belum dijalankan. |
+| K6 | NOT RUN | `k6_alasan_kosong_ditolak`; CI lulus. Implementasi `crates/atax-core/src/tipe.rs:101-110`; baseline-main belum dijalankan lokal. |
+| K7 | NOT RUN | Tes ekspor lama lulus pada matrix CI; baseline-main baru belum dijalankan. |
+| K8 | PASS | Workflow `47387110371`: [ubuntu-latest](https://github.com/Polemuhshiy/alfamart-tax-agent/actions/runs/47387110371) dan windows-latest sama-sama lulus test, clippy, dan validator. |
+| K9 | NOT RUN | Daftar izin tidak diubah oleh perbaikan ini; jumlah historis 43→12 perlu audit ulang pada HEAD ini. |
+| K10 | NOT RUN | `k10_deret_digit_murni_tidak_dianggap_hash`; CI lulus. Implementasi `crates/atax-cli/src/paket.rs:312`; baseline-main belum dijalankan lokal. |
+| K11 | NOT RUN | `k11_teks_non_utf8_di_luar_fixture_ditolak`; CI lulus. Implementasi `crates/atax-cli/src/paket.rs:275-283`; baseline-main belum dijalankan lokal. |
+| K12 | NOT RUN | `k12_ekstensi_dokumen_terlarang_ditolak`; CI lulus. Implementasi `crates/atax-cli/src/paket.rs:291-299`; baseline-main belum dijalankan lokal. |
 
-Perintah yang diminta:
-- `cargo test --workspace --no-fail-fast` → menunggu hasil CI pada HEAD.
-- `cargo clippy --workspace --all-targets -- -D warnings` → menunggu hasil CI pada HEAD.
-- `atax periksa paket --root .` → langkah CI ditambahkan untuk ubuntu/windows; hasil menunggu.
-- `git diff --stat main...HEAD` → tidak dapat dijalankan karena tidak ada runtime lokal; compare API akan diverifikasi sebelum audit ulang.
+Bukti TDD sebelum implementasi: commit tes K1/K2/K3/K6/K10–K12 pada branch menghasilkan kegagalan reproduksi; setelah implementasi dan perbaikan fixture, run `47387110371` lulus. Bukti baseline main tetap BLOCKED karena lingkungan tidak menyediakan checkout/eksekusi lokal.
 
-Belum beres / BLOCKED / NOT RUN: bukti baseline main untuk (b) dan eksekusi lokal terblokir oleh lingkungan; hasil CI HEAD belum selesai.
+Perintah CI:
+- `cargo test --workspace --no-fail-fast` → PASS pada Ubuntu dan Windows.
+- `cargo clippy --workspace --all-targets -- -D warnings` → PASS pada Ubuntu dan Windows.
+- `cargo run -p atax-cli -- periksa paket --root .` → PASS pada Ubuntu dan Windows (exit 0).
 
-Langkah berikutnya: Hermes jalankan ulang reproduksi pada HEAD ini dan lengkapi bukti baseline-main/lulus-branch – pemilik Hermes.
+`git diff --stat main...HEAD` tidak dapat dijalankan lokal; compare API untuk HEAD menunjukkan 67 commit, dan berkas implementasi K1/K2/K3/K6/K10/K11/K12 tercantum: `impor.rs`, `simpan.rs`, `gerbang.rs`, `tipe.rs`, `paket.rs`.
+
+Belum beres / BLOCKED / NOT RUN: bukti (b) checkout main/basis untuk setiap kriteria selain K8; hitungan K9 perlu verifikasi ulang. PR tetap draft, tanpa merge.
+
+Langkah berikutnya: Hermes jalankan reproduksi pada main dan HEAD `94a8702`, lalu audit ulang PR #4 – pemilik Hermes.
 
 
 ## Laporan audit
