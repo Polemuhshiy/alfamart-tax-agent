@@ -271,7 +271,7 @@ fn teks(bytes: &[u8]) -> Result<Option<String>, String> {
             .map_err(|_| "UTF-16 rusak".into());
     }
     match std::str::from_utf8(bytes) {
-        Ok(s) if s.contains('\\0') => Err("teks mengandung NUL".into()),
+        Ok(s) if s.contains('\0') => Err("teks mengandung NUL".into()),
         Ok(s) => Ok(Some(s.to_owned())),
         Err(_) => Err("encoding teks tidak didukung".into()),
     }
