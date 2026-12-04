@@ -67,3 +67,36 @@ fn ekspor_menolak_symlink_rusak() {
     assert!(ekspor_xlsx(&db, &link).is_err());
     assert!(!target.exists());
 }
+
+
+#[test]
+fn k2_sha256_hanya_satu_gerbang_dengan_persetujuan() {
+    let d = tempfile::tempdir().unwrap();
+    let mut db = db_baru(d.path());
+    siklus(&db);
+    for (gate, jenis, nomor) in [
+        (Gerbang::T0, "", ""), (Gerbang::T1, "", ""), (Gerbang::T2, "", ""),
+        (Gerbang::T3, "surat", "S-1234"), (Gerbang::T4, "nota", "N-1234"),
+        (Gerbang::T5, "skpd", "K-1234"),
+    ] {
+        let b = if jenis.is_empty() {
+            None
+        } else {
+            Some(BuktiRef { jenis: jenis.into(), nomor: nomor.into(), berkas: None })
+        };
+        db.naikkan_gerbang("P1", gate, b.as_ref(), None).unwrap();
+    }
+    let persetujuan = Persetujuan {
+        oleh: "Managing Partner".into(),
+        tanggal: "2026-12-04".parse().unwrap(),
+    };
+    let sha = "a".repeat(64);
+    let t6 = BuktiRef { jenis: "bukti_bayar".into(), nomor: "B-1234".into(), berkas: Some(sha.clone()) };
+    db.naikkan_gerbang("P1", Gerbang::T6, Some(&t6), Some(&persetujuan)).unwrap();
+
+    let t7 = BuktiRef { jenis: "sspd".into(), nomor: "S-5678".into(), berkas: Some(sha) };
+    let err = db.naikkan_gerbang("P1", Gerbang::T7, Some(&t7), Some(&persetujuan))
+        .expect_err("sha sama harus ditolak oleh aturan sha, bukan persetujuan");
+    assert!(matches!(err, DataError::Format(ref msg) if msg.contains("satu sha256")));
+    assert_eq!(db.gerbang_terakhir("P1").unwrap(), Some(Gerbang::T6));
+}
