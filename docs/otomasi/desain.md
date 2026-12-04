@@ -1,4 +1,7 @@
-# Otomasi sinyal lintas host — CDO Tax Agent (K-009)
+# Otomasi sinyal lintas host — CDO Tax Agent (K-009, diperbarui K-010)
+
+**K-010:** pengatur awal adalah Hermes (cron di laptop, `gh` dengan akun Managing Partner) — menjalankan tabel sinyal di bawah tanpa dispatcher. Dispatcher GitHub Actions (T-01) ditunda. Data asli di Google Drive Managing Partner, dibaca Hermes lewat Google Drive for desktop; tidak pernah masuk repo.
+
 Lingkungan: Hermes dan Codex desktop di laptop Managing Partner; Codex bekerja sebagai cloud task via `@codex` di GitHub; dispatcher di GitHub Actions (tanpa AI, tanpa kredit).
 
 ## Sinyal = label pada Issue tugas (satu Issue per tugas, isi = file di docs/tugas/)
