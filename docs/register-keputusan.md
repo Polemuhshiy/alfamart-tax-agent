@@ -10,6 +10,7 @@ Dicatat oleh Head of Tax Operations sesuai Tax.Core. Akan diimpor ke database pa
 | K-004 | 2026-12-04 00:56 | Nama sandi dihapus; jabatan dipakai sebagai nama, satu skill per jabatan (`atax-<jabatan>`) | Nama sandi: tidak familier bagi pemilik → salah panggil agen | PASS | Managing Partner |
 | K-005 | 2026-12-04 00:56 | Agen/skill luar (VoltAgent dll.) hanya referensi, tidak dipasang utuh | Pasang utuh: isinya tidak diaudit, bertentangan dengan runtime contract | PASS | Head of Tax Operations |
 | K-006 | 2026-12-04 00:19 | Desain dan rencana tahap 1 disetujui ("kita jalan dan bangun tiap agent") | — | PASS | Managing Partner |
+| K-007 | 2026-12-04 13:19 | Perbaiki ID di sumber: R802-BS1 → R802-BS, R802-BS2 → R802-BS-2 (Objek, Foto, Siklus); generator base data diperbaiki | Importer menebak "BS1/BS2": menyembunyikan data kotor | PASS (uji ulang 14/83/226/155/219, sheet lain 0 baris beda) | Managing Partner |
 
 ## Pelajaran
 | ID | Dari | Observasi | Usulan aturan | Status |
