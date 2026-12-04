@@ -21,3 +21,4 @@ jobs:
           components: clippy
       - run: cargo test --workspace --no-fail-fast
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo run -p atax-cli -- periksa paket --root .
