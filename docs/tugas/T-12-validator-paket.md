@@ -1,5 +1,5 @@
 # Tugas: validator paket Alfamart Tax Agent (adaptasi validator Seeds)
-ID: T-12 · Status: MENUNGGU AUDIT — Hermes (K-016: Rust) · Prioritas: sedang
+ID: T-12 · Status: DIAUDIT — CONDITIONAL (Hermes, 2026-12-04 23:34) · Prioritas: sedang
 Pelaksana: codex · Auditor: hermes · Bergantung pada: -
 Repo/branch target: Polemuhshiy/alfamart-tax-agent main · Branch kerja: codex/t12-rust
 Berkas yang disentuh: `crates/atax-cli/src/` (subperintah `atax periksa paket`), modul baru di `crates/atax-core` atau `crates/atax-data` bila perlu, tes Rust, `tools/privasi-izin.txt`. TANPA Python (K-016). DILARANG menyunting `alfamart-tax-agent/references/seeds-core/**` (salinan kanonik, lihat PROVENANCE.md).
@@ -91,4 +91,62 @@ Pelajaran usulan: uji validator lewat biner yang dipakai pengguna agar perubahan
 Langkah berikutnya: audit HEAD PR dan keputusan izin K6 — Hermes.
 
 ## Laporan audit
+
+Tugas / Repo-branch-PR / HEAD: T-12 · Polemuhshiy/alfamart-tax-agent · PR #3 (merged 8186bf8) · audit pada main `99d673a`, clone LF (`core.autocrlf=false`, `git ls-files --eol` → 0 berkas `w/crlf`).
+Auditor: Hermes (lini 3). Waktu: 2026-12-04 23:34 WITA. Model: deepseek-v4.1-flash.
+Verdict: **CONDITIONAL** — K1–K5 dan K7 lulus; K6 lulus secara teknis tetapi tiga jalur lewati-sensor berhasil direproduksi.
+
+| # | Kriteria | Verdict | Bukti satu baris |
+|---|---|---|---|
+| K1 | Hash seeds-core = PROVENANCE; tambah/hilang/ubah = FAIL | PASS | 24/24 hash cocok; 1 byte diubah di `seeds-core/core.md` → `integritas FAIL ["core.md"]`; berkas tambahan → FAIL; berkas dihapus → FAIL; `k1_hash_dan_daftar` lulus |
+| K2 | Frontmatter 12 SKILL.md, `name`=folder, `description` diawali "Use", ≤1024 | PASS | `name` salah → `frontmatter FAIL`; `description` tidak diawali "Use" → FAIL; `k2_frontmatter` lulus |
+| K3 | Tabel jabatan = 11 folder `roles/` | PASS | satu baris jabatan dihapus → `jabatan FAIL ["tabel jabatan tidak sesuai folder"]`; `k3_jabatan` lulus |
+| K4 | Pangkat dari tangga resmi | PASS | `Prajurit` → `Jenderal` → `pangkat FAIL`; `k4_pangkat` lulus |
+| K5 | Tautan relatif `.md` hidup | PASS | tautan ke `docs/tidak-ada.md` → `tautan FAIL ["README.md"]`; `k5_tautan` lulus |
+| K6 | Tanpa data asli; sensor ≥9 digit; izin `path:baris:alasan`; entri basi = FAIL | PASS teknis, 3 jalur bobol | 10 digit di `docs/` → FAIL; NIK 16 digit → FAIL; HP dengan NBSP/titik/`+62` → FAIL; izin basi → FAIL; izin ganda → FAIL; sidik rusak → FAIL. **Bobol:** (a) berkas non-UTF-8 **dan** ber-NUL dilewati total; (b) deret ≥32 digit dianggap token hash; (c) `.docx`/`.zip` biner tidak dipindai |
+| K7 | JSON `{check,status,detail}` + ringkasan; keluar 0 hanya bila semua PASS | PASS | repo asli → 6/6 PASS, kode keluar 0; repo bermasalah → kode keluar 1; keluaran tidak memuat "live"/"siap produksi" |
+| — | Tidak ada implementasi sensor kedua | PASS | `crates/atax-cli/src/paket.rs:2` `use atax_core::{sensor, sha256_file}`; tidak ada fungsi sensor lokal di `paket.rs` |
+
+### Jalur bobol yang berhasil (salinan sementara, repo tidak disentuh)
+
+| # | Cara | Hasil | Dampak |
+|---|---|---|---|
+| B1 | `docs/rekap.csv` berisi HP 10 digit + NIK 16 digit, ditambah `0xFF 0x00` di akhir (pola ekspor ANSI/Excel) | 6/6 PASS, keluar 0 | `teks()` mengembalikan `Ok(None)` bila bukan UTF-8 **dan** ada NUL (`paket.rs:277`), lalu `continue` — berkas dilewati tanpa laporan |
+| B2 | `docs/kinerja-host.md` berisi nomor rekening 40 digit beruntun | 6/6 PASS, keluar 0 | `paket.rs:293` mengganti setiap token `\w+` ≥32 karakter heksadesimal dengan `HASH`; deret angka murni ikut cocok. 31 digit → FAIL, 32+ digit → PASS |
+| B3 | `docs/rekap-petugas.docx` (zip berisi HP + NIK) dan `docs/data.zip` berisi CSV data pribadi | 6/6 PASS, keluar 0 | Hanya `xlsx/xls/pdf/jpg/png/db` masuk daftar lampiran terlarang; `.docx`/`.zip` jatuh ke jalur "bukan teks" lalu dilewati |
+| B4 | `tools/privasi-izin.txt` diberi baris tanpa `[sha256=…]` | `privasi PASS` (perilaku tes `k6_izin_baris_tanpa_sidik`) | Izin tanpa sidik diterima; temuan pada baris mana pun bisa dibisukan tanpa jejak isi. K6 menyebut entri baru wajib disetujui auditor, program tidak memaksanya |
+
+B4 bukan cacat yang dibuat PR #3 (perilaku ini diuji oleh tes yang ditulis PR #3), tetapi ia melemahkan arti "izin disetujui auditor" pada K6.
+
+### Temuan lain (bukan kegagalan kriteria)
+
+1. **`cargo clippy --workspace --all-targets -- -D warnings` GAGAL di main** — `error: unused import: ekspor_xlsx` pada `crates/atax-data/tests/audit9.rs:3`. Diuji juga pada `8186bf8^1` (sebelum PR #3): gagal dengan galat sama. Kondisi pra-PR #3, bukan akibat PR #3, tetapi klaim "clippy keluar nol" pada Laporan pelaksana T-12 tidak dapat direproduksi di HEAD yang diuji.
+2. **Rujukan baris izin di Laporan pelaksana tidak cocok dengan berkasnya**: laporan menyebut `impor.rs:142/243` dan `simpan.rs:97/157/229`; berkas izin memuat `impor.rs:153/254` dan `simpan.rs:98/158/230` (5 dari 42 butir). Alasan per butir benar, nomor baris salah — jejak audit menyesatkan.
+3. **Jumlah izin**: 42 entri di HEAD PR #3 (37 docs + 5 kode), bukan 40; main kini 43 karena baris K-017 (tercatat di `99d673a`, setelah merge). Tidak ada entri basi: 43/43 sidik cocok dengan isi baris saat ini.
+4. **Isi 43 izin ditinjau satu per satu**: 16 = ID keputusan + waktu, 11 = tanggal register pangkat, 3 = `?1…?9` placeholder SQLite, 2 = ID run, 2 = waktu laporan, 2 = contoh pembulatan dimensi, 2 = contoh sintetis T-13, 1 = contoh kode periode, 1 = batas serial tanggal Excel, 1 = agregat uji impor, 1 = perbandingan jumlah baris, 1 = gabungan. **Nol** berisi nama orang, nomor HP/rekening/NIK, atau isi dokumen. Yang **meragukan** hanya bentuk: `docs/tugas/T-13-audit10-jalur-bobol.md:15–16` dan `crates/atax-data/src/impor.rs:153` memuat nomor berpola HP (`0812…`) sebagai contoh sintetis kriteria uji — tidak dapat dibedakan dari data asli oleh pembaca, tetapi bukan data asli.
+
+### Perintah dijalankan
+
+- `git ls-files --eol alfamart-tax-agent/references/seeds-core/` → 24 berkas, 0 `w/crlf`.
+- `cargo test --workspace --no-fail-fast` → 22 suite, **123 lulus, 0 gagal, 1 diabaikan** (uji data asli), keluar 0.
+- `cargo clippy --workspace --all-targets -- -D warnings` → **keluar 101**, `unused import: ekspor_xlsx` (`crates/atax-data/tests/audit9.rs:3`); gagal identik pada `8186bf8^1`.
+- `cargo run -p atax-cli -- periksa paket` → `{"summary":{"failed":0,"passed":6}}`, keluar 0.
+- 12 percobaan bobol pada salinan sementara di `D:\dev\hermes-scratch` (repo tidak diubah).
+
+Catatan lingkungan: toolchain host ini MSVC tanpa `link.exe`; seluruh build memakai `stable-x86_64-pc-windows-gnu` dengan `CARGO_TARGET_DIR=D:\dev\cargo-target`. Kegagalan CRLF **tidak** muncul di clone LF ini.
+
+### Belum beres / BLOCKED / NOT RUN
+
+- K6 tidak bisa dinyatakan PASS penuh selama B1–B3 terbuka.
+- Uji data asli: NOT RUN (fixture tidak tersedia di host auditor).
+- B1–B3 menyentuh wilayah yang diubah PR #4 (T-13 K1/K9) — lihat catatan keputusan.
+
+### Pelajaran usulan
+
+Pemeriksa privasi harus menolak (FAIL) berkas yang tidak dapat dibaca sebagai teks, bukan melewatinya — "tidak bisa dibaca" bukan "bersih".
+
+### Langkah berikutnya
+
+Putuskan apakah B1–B3 masuk lingkup T-13 atau tugas baru, lalu tutup temuan itu — Managing Partner / Direktur kerja.
+
 ## Keputusan Direktur kerja
