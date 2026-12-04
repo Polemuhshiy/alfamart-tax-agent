@@ -1,4 +1,4 @@
-# Serah-terima — 4 Desember 2026, 19:15 WITA
+# Serah-terima — CDO Tax Agent — 4 Desember 2026, 19:20 WITA
 
 Untuk agen berikutnya (GPT/Codex, Hermes, Claude). Baca `AGENTS.md` dulu.
 
@@ -11,7 +11,9 @@ Untuk agen berikutnya (GPT/Codex, Hermes, Claude). Baca `AGENTS.md` dulu.
 - **Register keputusan:** `docs/register-keputusan.md` (K-001…K-007, L-001, L-002).
 
 ## Antrian berikutnya (urut)
+0. Peran: Managing Partner + Claude mengarahkan dan menganalisis laporan; GPT/Codex dan Hermes mengerjakan dan mengaudit bergantian (K-008).
 1. Tugas audit-9 (di `docs/tugas/`) → lalu audit ulang oleh host yang TIDAK mengerjakannya. Bila PASS/CONDITIONAL tanpa temuan sedang → tahap 1 selesai.
+1b. Ganti nama produk menjadi CDO Tax Agent — `docs/tugas/2026-12-04-ganti-nama-cdo-tax-agent.md`.
 2. Tahap 2 — Engagement Intake Associate: uji skill dulu (skenario baseline vs dengan skill, ≥3 ulangan, kriteria ditetapkan sebelum uji) sampai Bintara, lalu `atax spk impor` untuk SPK 2025/2026 (14 sheet wilayah, warna baris hijau/kuning/merah).
 3. Tahap 3 — Tax Payment & Assessment Officer: total Barru harus Rp 4.660.875; selisih Rp 1.215.000 tetap SELISIH.
 

@@ -1,6 +1,8 @@
-# AGENTS.md — aturan untuk semua agen (Claude, Codex/OpenAI, lainnya)
+# AGENTS.md — CDO Tax Agent: aturan untuk semua agen (Claude, GPT/Codex, Hermes)
 
-Repo ini adalah Eastern Indonesia Advertising Tax Practice (Chief Digital Office, Air Karst); klien pertama Alfamart. Bahasa kerja: Bahasa Indonesia, waktu WITA.
+Repo ini adalah **CDO Tax Agent** — Eastern Indonesia Advertising Tax Practice milik Chief Digital Office (CDO) Air Karst; multi-klien, klien pertama Alfamart.
+
+Pembagian kerja (K-008): Managing Partner dan Claude **mengarahkan** (keputusan, desain, analisis laporan, menulis tugas). GPT/Codex dan Hermes **mengerjakan dan mengaudit**, bergantian; yang mengaudit tidak pernah yang mengerjakan. Bahasa kerja: Bahasa Indonesia, waktu WITA.
 
 ## Wajib dibaca sebelum bekerja
 1. `alfamart-tax-agent/references/tax-core.md` — misi, gerbang T0–T9, wewenang.
