@@ -127,17 +127,40 @@ impl Gerbang {
     }
 }
 
-/// Nomor bukti sah: bukan isian kosong/penanda, dan memuat minimal 4 digit.
+/// Nomor bukti sah (daftar putih): hanya huruf/angka ASCII dan pemisah kode dokumen `/ . _ - |`,
+/// tanpa spasi; minimal 4 digit dan tidak semuanya nol; tidak memuat token penanda
+/// (NA, TBA, TBD, PENDING, BELUM, MENYUSUL, …). Bukti tetap klaim teks; untuk ≥T6 berkas wajib.
 pub fn nomor_bukti_sah(nomor: &str) -> bool {
-    let n = nomor.trim().to_lowercase();
-    const PERSIS: [&str; 5] = ["-", "?", "n/a", "na", "—"];
-    const KATA: [&str; 14] = [
-        "belum", "menunggu", "tbd", "tidak", "kosong", "nanti", "segera", "dummy", "contoh", "test", "xxx", "???", "proses", "todo",
+    let n = nomor.trim();
+    if n.is_empty() || !n.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '|')) {
+        return false;
+    }
+    let digit: Vec<char> = n.chars().filter(|c| c.is_ascii_digit()).collect();
+    if digit.len() < 4 || digit.iter().all(|c| *c == '0') {
+        return false;
+    }
+    const PENANDA: [&str; 22] = [
+        "NA", "TBA", "TBD", "PENDING", "BELUM", "MENUNGGU", "MENYUSUL", "NANTI", "KOSONG", "TIDAK", "DUMMY", "CONTOH",
+        "TEST", "TODO", "XXX", "PROSES", "SEGERA", "NONE", "NULL", "NIHIL", "SEMENTARA", "UNKNOWN",
     ];
-    !n.is_empty()
-        && !PERSIS.contains(&n.as_str())
-        && !KATA.iter().any(|k| n.contains(k))
-        && n.chars().filter(|c| c.is_ascii_digit()).count() >= 4
+    // pecah di pemisah dan di batas huruf/angka: "TBA5678" -> ["TBA", "5678"]
+    let mut token = String::new();
+    let mut semua = vec![];
+    let mut jenis_lalu = None;
+    for c in n.chars() {
+        let j = if c.is_ascii_alphabetic() { Some(true) } else if c.is_ascii_digit() { Some(false) } else { None };
+        if (j.is_none() || (jenis_lalu.is_some() && j != jenis_lalu)) && !token.is_empty() {
+            semua.push(std::mem::take(&mut token));
+        }
+        if j.is_some() {
+            token.push(c.to_ascii_uppercase());
+        }
+        jenis_lalu = j;
+    }
+    if !token.is_empty() {
+        semua.push(token);
+    }
+    !semua.iter().any(|t| PENANDA.contains(&t.as_str()))
 }
 
 /// Penyetuju yang sah untuk gerbang ≥T6. Identitas belum diautentikasi: ini klaim teks yang tercatat.

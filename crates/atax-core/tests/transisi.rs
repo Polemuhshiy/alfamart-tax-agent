@@ -122,3 +122,13 @@ fn persetujuan_terlalu_lama_ditolak() {
     let p = Persetujuan { oleh: "Managing Partner".into(), tanggal: NaiveDate::from_ymd_opt(1900, 1, 1).unwrap() };
     assert!(periksa_transisi(Some(Gerbang::T5), Gerbang::T6, Some(&bk(Gerbang::T6)), Some(&p), hari_ini()).is_err());
 }
+
+#[test]
+fn nomor_bukti_hanya_karakter_kode_dokumen() {
+    for n in ["N/A 0000", "pending 1234", "TBA5678", "menyusul-2026", "0000", "TBD/2026/001", "12 34 56 78", "abc\u{00a0}1234"] {
+        assert!(!nomor_bukti_sah(n), "{n} harus ditolak");
+    }
+    for n in ["003578/SPTPD/06/XI/2026-0437", "47311261201050082", "SURAT_MKS_PJG_2024-2025_2026-09-14", "TRF-20261204-0001"] {
+        assert!(nomor_bukti_sah(n), "{n} harus diterima");
+    }
+}

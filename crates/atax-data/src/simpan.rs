@@ -63,14 +63,26 @@ impl Db {
             .and_then(|k| Gerbang::dari_label(&k));
         periksa_transisi(dari, ke, bukti, setuju, sekarang_wita().date_naive())?;
         if let Some(b) = bukti {
+            // nomor bukti yang sama tidak boleh dipakai dengan berkas yang berbeda
+            let lama: Option<Option<String>> = tx
+                .query_row("SELECT file_sha256 FROM bukti WHERE id=?1", [format!("{}:{}", b.jenis, b.nomor)], |r| r.get(0))
+                .optional()?;
+            if let (Some(Some(h_lama)), Some(h_baru)) = (&lama, &b.berkas) {
+                if h_lama != h_baru {
+                    return Err(DataError::Format(format!(
+                        "bukti {} {} sudah tercatat dengan berkas lain; satu nomor bukti hanya untuk satu berkas",
+                        b.jenis, b.nomor
+                    )));
+                }
+            }
             tx.execute(
                 "INSERT INTO bukti(id,jenis,nomor,file_sha256) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO NOTHING",
                 params![format!("{}:{}", b.jenis, b.nomor), b.jenis, b.nomor, b.berkas],
             )?;
         }
         tx.execute(
-            "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,disetujui_oleh,tgl_persetujuan)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+            "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,bukti_sha256,disetujui_oleh,tgl_persetujuan)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
             params![
                 pengurusan_id,
                 dari.map(|g| format!("{g:?}")),
@@ -78,6 +90,7 @@ impl Db {
                 sekarang_wita().to_rfc3339(),
                 bukti.map(|b| b.jenis.clone()),
                 bukti.map(|b| b.nomor.clone()),
+                bukti.and_then(|b| b.berkas.clone()),
                 setuju.map(|s| crate::sensor(&s.oleh).0),
                 setuju.map(|s| s.tanggal.to_string()),
             ],
@@ -87,6 +100,16 @@ impl Db {
     }
 
     pub fn simpan_run(&self, r: &RunRecord) -> Result<(), DataError> {
+        let sn = |t: &str| crate::sensor(t).0;
+        let mut r = r.clone();
+        for c in r.cek.iter_mut() {
+            c.nama = sn(&c.nama);
+            c.diharapkan = sn(&c.diharapkan);
+            c.teramati = sn(&c.teramati);
+            c.verdict = sensor_verdict(&c.verdict);
+        }
+        r.langkah_berikut = sn(&r.langkah_berikut);
+        let r = &r;
         self.0.execute(
             "INSERT OR REPLACE INTO run(id,waktu,agen,verdict,json) VALUES(?1,?2,?3,?4,?5)",
             params![
@@ -110,6 +133,7 @@ impl Db {
             alternatif: sn(&k.alternatif),
             countermodel: sn(&k.countermodel),
             disetujui_oleh: k.disetujui_oleh.as_deref().map(sn),
+            verdict: sensor_verdict(&k.verdict),
             hasil_teramati: k.hasil_teramati.as_deref().map(sn),
             ..k.clone()
         };
@@ -213,5 +237,13 @@ impl Db {
             return Err(DataError::TidakDitemukan(format!("tabel {tabel}")));
         }
         Ok(self.0.query_row(&format!("SELECT COUNT(*) FROM {tabel}"), [], |r| r.get(0))?)
+    }
+}
+
+fn sensor_verdict(v: &Verdict) -> Verdict {
+    match v {
+        Verdict::Conditional(a) => Verdict::Conditional(crate::sensor(a).0),
+        Verdict::NA(a) => Verdict::NA(crate::sensor(a).0),
+        lain => lain.clone(),
     }
 }

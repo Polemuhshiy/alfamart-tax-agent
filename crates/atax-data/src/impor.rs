@@ -86,18 +86,6 @@ impl Baris<'_> {
     fn teks_s(&self, judul: &str) -> Option<String> {
         self.teks(judul).map(|t| sensor(&t).0)
     }
-    fn angka(&self, judul: &str) -> Option<f64> {
-        match self.sel(judul)? {
-            Data::Int(i) => Some(*i as f64),
-            Data::Float(f) => Some(*f),
-            Data::String(s) => s.trim().replace(',', ".").parse().ok(),
-            _ => None,
-        }
-    }
-    /// Ukuran/jumlah dibulatkan ke bilangan bulat terdekat.
-    fn bulat(&self, judul: &str) -> Option<i64> {
-        self.angka(judul).map(|f| f.round() as i64)
-    }
     /// Tanggal dari datetime Excel, serial Excel, atau teks YYYY-MM-DD / DD/MM/YYYY / DD-MM-YYYY.
     /// Kosong = Ok(None); isi yang tidak bisa dibaca = Err.
     fn tanggal(&self, judul: &str) -> Result<Option<NaiveDate>, String> {
@@ -112,9 +100,10 @@ impl Baris<'_> {
                 if t.is_empty() {
                     return Ok(None);
                 }
-                let iso = t.get(..10).unwrap_or(t);
+                // seluruh teks harus tanggal; jam ISO ("2026-01-01T00:00:00") boleh
+                let utama = t.split_once('T').filter(|(d, jam)| d.len() == 10 && jam.chars().all(|c| c.is_ascii_digit() || c == ':' || c == '.')).map(|(d, _)| d).unwrap_or(t);
                 for f in ["%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"] {
-                    if let Ok(d) = NaiveDate::parse_from_str(if f == "%Y-%m-%d" { iso } else { t }, f) {
+                    if let Ok(d) = NaiveDate::parse_from_str(utama, f) {
                         return Ok(Some(d));
                     }
                 }
@@ -125,46 +114,60 @@ impl Baris<'_> {
     }
 }
 
-/// Sensor nomor panjang di teks bebas (HP, rekening, nomor identitas): setiap deret angka
-/// dengan minimal 9 digit (boleh dipisah spasi, titik, tanda hubung, plus, kurung, garis miring, garis bawah) diganti "[disensor]".
-/// Tanggal YYYY-MM-DD (8 digit) tidak tersentuh. Mengembalikan (teks, ada_yang_disensor).
+/// Sensor nomor panjang di teks bebas (HP, rekening, identitas). Daftar putih: sebuah deret
+/// berakhir hanya di huruf atau baris baru; tanda baca/spasi apa pun di antara angka tidak memutus deret.
+/// Deret dengan ≥9 digit (angka skrip apa pun, termasuk fullwidth) diganti "[disensor]".
+/// Akibatnya dua tanggal yang hanya dipisah tanda baca ikut tersensor — sengaja, privasi didahulukan.
 pub fn sensor(t: &str) -> (String, bool) {
     let ch: Vec<char> = t.chars().collect();
+    let digit = |c: char| c.is_numeric();
+    let pemutus = |c: char| c.is_alphabetic() || c == '\n' || c == '\r';
     let mut out = String::new();
     let mut kena = false;
     let mut i = 0;
     while i < ch.len() {
-        let awal = ch[i].is_ascii_digit() || (matches!(ch[i], '+' | '(') && ch.get(i + 1).is_some_and(|c| c.is_ascii_digit() || *c == ' '));
-        if !awal {
+        if !digit(ch[i]) {
             out.push(ch[i]);
             i += 1;
             continue;
         }
+        // perpanjang deret sampai huruf/baris baru; catat digit terakhir
         let mut j = i;
-        let mut digit = 0;
-        while j < ch.len() && (ch[j].is_ascii_digit() || matches!(ch[j], '-' | ' ' | '.' | '+' | '(' | ')' | '/' | '_')) {
-            if ch[j].is_ascii_digit() {
-                digit += 1;
+        let mut akhir = i;
+        let mut n = 0;
+        while j < ch.len() && !pemutus(ch[j]) {
+            if digit(ch[j]) {
+                n += 1;
+                akhir = j;
             }
             j += 1;
         }
-        while j > i && !ch[j - 1].is_ascii_digit() {
-            j -= 1;
-        }
-        if j == i {
-            out.push(ch[i]);
-            i += 1;
-            continue;
-        }
-        if digit >= 9 {
+        // awalan '+' atau '(' tepat sebelum deret ikut disensor
+        if n >= 9 {
+            while out.ends_with('+') || out.ends_with('(') {
+                out.pop();
+            }
             out.push_str("[disensor]");
             kena = true;
         } else {
-            out.extend(&ch[i..j]);
+            out.extend(&ch[i..=akhir]);
         }
-        i = j;
+        i = akhir + 1;
     }
     (out, kena)
+}
+
+/// Berkas bukti (≥T6) harus dokumen nyata: PDF, JPEG atau PNG, minimal 1 KB. Mengembalikan sha256.
+pub fn periksa_berkas(path: &Path) -> Result<String, DataError> {
+    let isi = std::fs::read(path)?;
+    if isi.len() < 1024 {
+        return Err(DataError::Format(format!("berkas {} terlalu kecil ({} byte)", path.display(), isi.len())));
+    }
+    let dikenal = isi.starts_with(b"%PDF") || isi.starts_with(&[0xFF, 0xD8, 0xFF]) || isi.starts_with(&[0x89, b'P', b'N', b'G']);
+    if !dikenal {
+        return Err(DataError::Format(format!("berkas {} bukan PDF/JPEG/PNG", path.display())));
+    }
+    Ok(sha256_file(path)?)
 }
 
 use rusqlite::types::Value;
@@ -274,17 +277,38 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
 
     // Wilayah — kontak, telepon, rekening sengaja tidak dibaca.
     let mut n_wil = 0;
-    for b in wilayah.baris() {
-        let Some(kode) = b.teks("Kode Wilayah") else { continue };
+    for (i, b) in wilayah.baris().enumerate() {
+        let Some(kode) = b.teks("Kode Wilayah") else {
+            if b.berisi() {
+                run.tambah(&format!("Wilayah baris {}", i + 2), "Kode Wilayah terisi", "baris berisi tanpa kode", Verdict::Fail);
+            }
+            continue;
+        };
+        let nama_w = format!("wilayah {kode}");
+        let rentang = |judul: &str, min: f64, maks: f64, bulat: bool| -> Result<Option<f64>, String> {
+            match b.angka_ketat(judul)? {
+                Some(f) if f < min || f > maks => Err(format!("{judul} di luar rentang {min}–{maks}: {f}")),
+                Some(f) if bulat && f.fract() != 0.0 => Err(format!("{judul} harus bilangan bulat: {f}")),
+                x => Ok(x),
+            }
+        };
+        let angka = (|| Ok::<_, String>((rentang("Tarif Denda per Bulan", 0.0, 0.1, false)?, rentang("Maks Bulan Denda", 0.0, 60.0, true)?, rentang("Batas Denda (% pokok)", 0.0, 100.0, false)?)))();
+        let (tarif, maks, batas) = match angka {
+            Ok(x) => x,
+            Err(e) => {
+                run.tambah(&nama_w, "angka denda valid", &e, Verdict::Fail);
+                continue;
+            }
+        };
         match tambah_atau_bandingkan(
             &tx,
             "wilayah",
             &[("kode", Value::Text(kode.clone()))],
             &[
                 ("nama", vt(b.teks_s("Nama"))),
-                ("tarif_denda_bulan", vf(b.angka("Tarif Denda per Bulan"))),
-                ("maks_bulan_denda", vi(b.bulat("Maks Bulan Denda"))),
-                ("batas_denda_persen", vf(b.angka("Batas Denda (% pokok)"))),
+                ("tarif_denda_bulan", vf(tarif)),
+                ("maks_bulan_denda", vi(maks.map(|m| m as i64))),
+                ("batas_denda_persen", vf(batas)),
             ],
         )? {
             Hasil::Beda(d) => {
@@ -298,12 +322,17 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
     run.tambah("sheet Wilayah", "semua baris berkode", &format!("{n_wil} wilayah"), Verdict::Pass);
 
     let mut n_toko = 0;
-    for b in toko.baris() {
-        let Some(kode) = b.teks("Kode Toko") else { continue };
+    for (i, b) in toko.baris().enumerate() {
+        let Some(kode) = b.teks("Kode Toko") else {
+            if b.berisi() {
+                run.tambah(&format!("Toko baris {}", i + 2), "Kode Toko terisi", "baris berisi tanpa kode", Verdict::Fail);
+            }
+            continue;
+        };
         let wil = b.teks("Kode Wilayah");
         let wil_ada = match &wil {
             Some(w) => tx.query_row("SELECT 1 FROM wilayah WHERE kode=?1", [w], |_| Ok(())).optional()?.is_some(),
-            None => true,
+            None => false,
         };
         if !wil_ada {
             run.tambah(&format!("toko {kode}"), "wilayah terdaftar", &format!("wilayah {} tidak ada", wil.unwrap_or_default()), Verdict::Fail);
@@ -378,7 +407,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         let mut salah = None;
         for (k, judul) in ["Lebar (cm)", "Tinggi (cm)", "Muka"].iter().enumerate() {
             match b.angka_ketat(judul) {
-                Ok(Some(f)) if f <= 0.0 => salah = Some(format!("{judul} harus > 0: {f}")),
+                Ok(Some(f)) if f < 1.0 => salah = Some(format!("{judul} harus ≥ 1: {f}")),
                 Ok(Some(f)) if k == 2 && f.fract() != 0.0 => salah = Some(format!("Muka harus bilangan bulat: {f}")),
                 Ok(Some(f)) if (f - f.round()).abs() > 0.01 => salah = Some(format!("{judul} bukan cm bulat: {f}")),
                 Ok(Some(f)) => ukuran[k] = Some(f.round() as i64),
@@ -458,6 +487,17 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             }
             continue;
         };
+        if sensor(&file).1 {
+            run.tambah(&format!("foto baris {}", i + 2), "nama file tanpa nomor panjang", "nama file memuat nomor ≥9 digit; ganti nama file", Verdict::Fail);
+            continue;
+        }
+        let tgl_foto = match b.tanggal("Tanggal Foto") {
+            Ok(t) => t,
+            Err(e) => {
+                run.tambah(&format!("foto {file}"), "tanggal terbaca", &e, Verdict::Fail);
+                continue;
+            }
+        };
         if !sudah_foto.insert((id.clone(), file.clone())) {
             run.tambah(&format!("foto {file}"), "baris unik", &format!("baris ganda {}", i + 2), Verdict::Fail);
             continue;
@@ -473,7 +513,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             "foto",
             &[("objek", Value::Text(id.clone())), ("nama_file", Value::Text(file.clone()))],
             &[
-                ("tanggal", vt(b.teks_s("Tanggal Foto"))),
+                ("tanggal", vt(tgl_foto.map(|t| t.to_string()))),
                 ("sumber", vt(b.teks_s("Sumber"))),
                 ("kondisi", vt(kondisi)),
                 ("status", vt(b.teks_s("Status Foto"))),
@@ -512,8 +552,13 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
         };
         // Status Siklus berisi gerbang ATAU status samping; untuk status samping, gerbang dari kolom "Gerbang".
         let samping = StatusSamping::dari_label(&status_teks);
+        let gerbang_kolom = b.teks("Gerbang");
+        if samping.is_some() && gerbang_kolom.as_deref().is_some_and(|g| Gerbang::dari_label(g).is_none()) {
+            run.tambah(&nama, "kolom Gerbang T0–T9", &format!("gerbang {:?} tidak dikenal", gerbang_kolom.unwrap_or_default()), Verdict::Fail);
+            continue;
+        }
         let diminta = if samping.is_some() {
-            b.teks("Gerbang").and_then(|g| Gerbang::dari_label(&g))
+            gerbang_kolom.and_then(|g| Gerbang::dari_label(&g))
         } else {
             Gerbang::dari_label(&status_teks)
         };

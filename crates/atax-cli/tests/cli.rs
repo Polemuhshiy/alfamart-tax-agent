@@ -32,8 +32,8 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
 #[test]
 fn naik_tanpa_persetujuan_keluar_1() {
     let (d, p) = siap_db_t5();
-    let f = d.path().join("bukti.jpg");
-    std::fs::write(&f, b"scan").unwrap();
+    let f = d.path().join("bukti.pdf");
+    std::fs::write(&f, [b"%PDF-1.7\n".as_slice(), &[b'0'; 2048]].concat()).unwrap();
     let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("persetujuan"));
@@ -42,8 +42,8 @@ fn naik_tanpa_persetujuan_keluar_1() {
 #[test]
 fn naik_dengan_persetujuan_berhasil() {
     let (d, p) = siap_db_t5();
-    let f = d.path().join("bukti.jpg");
-    std::fs::write(&f, b"scan").unwrap();
+    let f = d.path().join("bukti.pdf");
+    std::fs::write(&f, [b"%PDF-1.7\n".as_slice(), &[b'0'; 2048]].concat()).unwrap();
     let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap(),
         "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
     assert_eq!(o.status.code(), Some(0), "{}", out(&o));
@@ -115,4 +115,15 @@ fn naik_t6_tanpa_berkas_ditolak() {
         "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("berkas"));
+}
+
+#[test]
+fn naik_t6_berkas_kosong_atau_bukan_dokumen_ditolak() {
+    let (d, p) = siap_db_t5();
+    let f = d.path().join("kosong.pdf");
+    std::fs::write(&f, b"").unwrap();
+    let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001",
+        "--bukti-file", f.to_str().unwrap(), "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(Db::buka(&p).unwrap().gerbang_terakhir("P1").unwrap(), Some(Gerbang::T5));
 }

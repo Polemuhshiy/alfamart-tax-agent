@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS gerbang_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   pengurusan TEXT NOT NULL REFERENCES pengurusan(id),
   dari TEXT, ke TEXT NOT NULL, waktu TEXT NOT NULL,
-  bukti_jenis TEXT, bukti_nomor TEXT,
+  bukti_jenis TEXT, bukti_nomor TEXT, bukti_sha256 TEXT,
   disetujui_oleh TEXT, tgl_persetujuan TEXT,
   sumber TEXT NOT NULL DEFAULT 'atax');
 CREATE TABLE IF NOT EXISTS run(

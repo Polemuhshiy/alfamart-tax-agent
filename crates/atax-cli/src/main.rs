@@ -2,7 +2,7 @@
 //! Setiap perintah menyimpan catatan run dan mencetak ringkasannya.
 //! Kode keluar: 0 = PASS/N/A/CONDITIONAL, 2 = BLOCKED/NOT RUN, 1 = FAIL.
 use atax_core::*;
-use atax_data::{ekspor_xlsx, impor_base, Db};
+use atax_data::{ekspor_xlsx, impor_base, periksa_berkas, Db};
 use chrono::NaiveDate;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -168,7 +168,7 @@ fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
                 return r;
             };
             let berkas = match bukti_file {
-                Some(f) => match sha256_file(f) {
+                Some(f) => match periksa_berkas(f) {
                     Ok(h) => {
                         r.input.push((f.display().to_string(), h.clone()));
                         Some(h)
