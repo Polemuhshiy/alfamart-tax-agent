@@ -17,7 +17,7 @@ impl Db {
         &self.0
     }
 
-    pub fn conn_mut(&mut self) -> &mut Connection {
+    pub(crate) fn conn_mut(&mut self) -> &mut Connection {
         &mut self.0
     }
 
@@ -41,11 +41,17 @@ impl Db {
         setuju: Option<&Persetujuan>,
     ) -> Result<(), DataError> {
         let tx = self.0.transaction()?;
-        let ada: Option<i64> = tx
-            .query_row("SELECT 1 FROM pengurusan WHERE id=?1", [pengurusan_id], |r| r.get(0))
+        let samping: Option<Option<String>> = tx
+            .query_row("SELECT status_samping FROM pengurusan WHERE id=?1", [pengurusan_id], |r| r.get(0))
             .optional()?;
-        if ada.is_none() {
-            return Err(DataError::TidakDitemukan(format!("pengurusan {pengurusan_id}")));
+        match samping {
+            None => return Err(DataError::TidakDitemukan(format!("pengurusan {pengurusan_id}"))),
+            Some(Some(s)) if s == "Batal" || s == "Tertahan" => {
+                return Err(DataError::Format(format!(
+                    "pengurusan {pengurusan_id} berstatus {s}; buka statusnya dulu lewat keputusan Head of Tax Operations"
+                )))
+            }
+            _ => {}
         }
         let dari: Option<Gerbang> = tx
             .query_row(
@@ -56,6 +62,12 @@ impl Db {
             .optional()?
             .and_then(|k| Gerbang::dari_label(&k));
         periksa_transisi(dari, ke, bukti, setuju)?;
+        if let Some(b) = bukti {
+            tx.execute(
+                "INSERT INTO bukti(id,jenis,nomor) VALUES(?1,?2,?3) ON CONFLICT(id) DO NOTHING",
+                params![format!("{}:{}", b.jenis, b.nomor), b.jenis, b.nomor],
+            )?;
+        }
         tx.execute(
             "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,disetujui_oleh,tgl_persetujuan)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",

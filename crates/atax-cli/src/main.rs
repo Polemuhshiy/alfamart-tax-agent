@@ -256,7 +256,14 @@ fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = e.print();
+            use clap::error::ErrorKind::{DisplayHelp, DisplayVersion};
+            return if matches!(e.kind(), DisplayHelp | DisplayVersion) { ExitCode::SUCCESS } else { ExitCode::from(1) };
+        }
+    };
     let r = match Db::buka(&cli.db) {
         Ok(mut db) => {
             let r = jalankan(&cli, &mut db);

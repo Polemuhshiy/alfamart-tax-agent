@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS pengurusan(
   objek TEXT NOT NULL REFERENCES objek(id),
   periode TEXT, jenis TEXT NOT NULL,
   spk_id TEXT REFERENCES spk(id),
-  tgl_spk_diterima TEXT, status_samping TEXT, catatan TEXT);
+  tgl_spk_diterima TEXT, status_samping TEXT, catatan TEXT,
+  no_surat TEXT, no_reg_nota TEXT, no_skpd TEXT, kode_billing TEXT);
 CREATE TABLE IF NOT EXISTS bukti(
   id TEXT PRIMARY KEY, jenis TEXT NOT NULL, nomor TEXT NOT NULL,
   nominal INTEGER, tanggal TEXT, file_sha256 TEXT, path TEXT);

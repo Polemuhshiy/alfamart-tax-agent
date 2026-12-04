@@ -78,11 +78,14 @@ pub fn ekspor_xlsx(db: &Db, path: &Path) -> Result<RunRecord, DataError> {
         ),
         (
             "Siklus",
-            &["ID Siklus", "ID Objek", "Periode", "Jenis Pengurusan", "Status Siklus", "Gerbang", "Tgl SPK Diterima", "Catatan"],
+            &[
+                "ID Siklus", "ID Objek", "Periode", "Jenis Pengurusan", "Status Siklus", "Gerbang", "Tgl SPK Diterima",
+                "No. / File Surat Permohonan", "No. REG Nota", "No. SKPD", "Kode Billing", "Catatan",
+            ],
             "SELECT p.id,p.objek,p.periode,p.jenis,
+                    coalesce(p.status_samping,(SELECT ke FROM gerbang_log g WHERE g.pengurusan=p.id ORDER BY g.id DESC LIMIT 1)),
                     (SELECT ke FROM gerbang_log g WHERE g.pengurusan=p.id ORDER BY g.id DESC LIMIT 1),
-                    (SELECT ke FROM gerbang_log g WHERE g.pengurusan=p.id ORDER BY g.id DESC LIMIT 1),
-                    p.tgl_spk_diterima,p.catatan
+                    p.tgl_spk_diterima,p.no_surat,p.no_reg_nota,p.no_skpd,p.kode_billing,p.catatan
              FROM pengurusan p ORDER BY p.id",
         ),
         (

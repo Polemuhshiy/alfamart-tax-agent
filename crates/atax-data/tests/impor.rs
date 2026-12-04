@@ -79,4 +79,19 @@ fn impor_data_asli() {
     assert_eq!(hitung(&db, "objek"), 226);
     assert_eq!(hitung(&db, "foto"), 155);
     assert_eq!(hitung(&db, "wilayah"), 14);
+    assert_eq!(hitung(&db, "pengurusan"), 219);
+    let sebaran = |g: &str| -> i64 {
+        db.conn().query_row(
+            "SELECT COUNT(*) FROM pengurusan p WHERE (SELECT ke FROM gerbang_log g WHERE g.pengurusan=p.id ORDER BY id DESC LIMIT 1)=?1",
+            [g], |x| x.get(0)).unwrap()
+    };
+    assert_eq!((sebaran("T2"), sebaran("T4"), sebaran("T5")), (209, 1, 9));
+    // setiap gerbang >= T3 hasil impor punya bukti
+    let tanpa_bukti: i64 = db.conn().query_row(
+        "SELECT COUNT(*) FROM gerbang_log WHERE ke IN ('T3','T4','T5','T6','T7','T8','T9') AND (bukti_nomor IS NULL OR bukti_nomor='')",
+        [], |x| x.get(0)).unwrap();
+    assert_eq!(tanpa_bukti, 0);
+    // 9 objek tanpa ukuran dilaporkan bersyarat, bukan PASS diam-diam
+    assert_eq!(r.cek.iter().filter(|c| c.teramati == "tersimpan tanpa ukuran").count(), 9);
+    assert!(matches!(r.verdict_akhir(), Verdict::Conditional(_)));
 }

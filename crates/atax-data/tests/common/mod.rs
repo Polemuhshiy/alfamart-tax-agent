@@ -96,3 +96,56 @@ pub fn kolom_ada(db: &Db, tabel: &str, kolom: &str) -> bool {
     let nama: Vec<String> = st.query_map([], |r| r.get(1)).unwrap().map(|x| x.unwrap()).collect();
     nama.iter().any(|n| n == kolom)
 }
+
+/// Fixture untuk temuan audit: data salah dan gerbang tinggi.
+pub fn buat_fixture_audit(dir: &Path, status_r919: &str) -> PathBuf {
+    let p = dir.join(format!("audit-{}.xlsx", status_r919.replace(' ', "_").replace('+', "")));
+    let mut wb = Workbook::new();
+    let ws = wb.add_worksheet().set_name("Wilayah").unwrap();
+    ws.write_row(0, 0, ["Kode Wilayah", "Nama"]).unwrap();
+    ws.write_row(1, 0, ["BRU", "Kabupaten Barru"]).unwrap();
+    let ws = wb.add_worksheet().set_name("Toko").unwrap();
+    ws.write_row(0, 0, ["Kode Toko", "Nama Toko", "Alamat", "Kode Wilayah", "Status Toko"]).unwrap();
+    for (i, k) in ["R157", "R375", "R919", "R900"].iter().enumerate() {
+        ws.write_row(i as u32 + 1, 0, [*k, "TOKO", "JL", "BRU", "aktif"]).unwrap();
+    }
+    let ws = wb.add_worksheet().set_name("Objek").unwrap();
+    ws.write_row(0, 0, ["ID Objek", "Kode Toko", "Kode Jenis", "Lebar (cm)", "Tinggi (cm)", "Muka", "Status Objek", "Catatan"]).unwrap();
+    let baris: [(&str, &str, &str, &str, &str, &str, &str); 8] = [
+        ("R157-BB", "R375", "BB", "230", "980", "1", ""),          // toko tidak cocok dengan ID
+        ("R375-ZZ", "R375", "ZZ", "100", "100", "1", ""),          // jenis tidak dikenal
+        ("R375-PS", "R375", "PS", "230 cm", "240", "2", ""),       // ukuran bukan angka
+        ("R375-SS", "R375", "SS", "80", "-5", "1", ""),            // ukuran negatif
+        ("R375-BS", "R375", "BS", "50", "50", "1.5", ""),          // muka bukan bulat
+        ("R919-PS", "R919", "PS", "155", "240", "2", "hub Pak Ujeddin 0812-3456-7890, rek kas 126-001-2345, tanda terima 2026-12-01"),
+        ("R919-SS", "R919", "SS", "", "", "1", ""),                // ukuran belum ada
+        ("R900-PS", "R900", "PS", "155", "240", "2", ""),
+    ];
+    for (i, b) in baris.iter().enumerate() {
+        let r = i as u32 + 1;
+        ws.write_row(r, 0, [b.0, b.1, b.2]).unwrap();
+        for (c, v) in [(3u16, b.3), (4, b.4), (5, b.5)] {
+            match v.parse::<f64>() {
+                Ok(f) => { ws.write(r, c, f).unwrap(); }
+                Err(_) if !v.is_empty() => { ws.write(r, c, v).unwrap(); }
+                _ => {}
+            }
+        }
+        ws.write(r, 6, "aktif").unwrap();
+        if !b.6.is_empty() { ws.write(r, 7, b.6).unwrap(); }
+    }
+    let ws = wb.add_worksheet().set_name("Foto").unwrap();
+    ws.write_row(0, 0, ["ID Objek", "Nama File"]).unwrap();
+    let ws = wb.add_worksheet().set_name("Siklus").unwrap();
+    ws.write_row(0, 0, ["ID Siklus", "ID Objek", "Periode", "Jenis Pengurusan", "No. / File Surat Permohonan", "No. REG Nota", "No. SKPD", "Kode Billing", "Status Siklus", "Gerbang"]).unwrap();
+    ws.write_row(1, 0, ["R919-PS/2026-2027", "R919-PS", "2026-2027", "PJG", "SURAT_BRU_1", "003605/SPTPD", "003759/SKPD", "47311261201050050", status_r919]).unwrap();
+    ws.write_row(2, 0, ["R900-PS/2026-2027", "R900-PS", "2026-2027", "PJG", "SURAT_BRU_1", "003578/SPTPD", "", "", "SKPD + billing"]).unwrap();
+    ws.write_row(3, 0, ["R919-SS/2026-2027", "R919-SS", "2026-2027", "PJG", "", "", "", "", "Batal", "T2"]).unwrap();
+    ws.write_row(4, 0, ["", "R900-PS", "2026-2027", "PJG", "", "", "", "", "Dibayar"]).unwrap(); // tanpa ID
+    wb.save(&p).unwrap();
+    p
+}
+
+pub fn cek_ada(r: &atax_core::RunRecord, nama_mengandung: &str, v: fn(&atax_core::Verdict) -> bool) -> bool {
+    r.cek.iter().any(|c| c.nama.contains(nama_mengandung) && v(&c.verdict))
+}

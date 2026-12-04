@@ -79,3 +79,12 @@ fn impor_file_tidak_ada_keluar_1() {
     let o = atax(&p, &["data", "impor", "/tidak/ada.xlsx"]);
     assert_eq!(o.status.code(), Some(1));
 }
+
+#[test]
+fn argumen_salah_keluar_1_bukan_2() {
+    let (_d, p) = tmpdb();
+    let o = atax(&p, &["siklus", "naik"]);
+    assert_eq!(o.status.code(), Some(1));
+    let h = atax(&p, &["--help"]);
+    assert_eq!(h.status.code(), Some(0));
+}

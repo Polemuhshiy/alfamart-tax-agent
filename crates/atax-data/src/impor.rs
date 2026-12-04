@@ -54,6 +54,20 @@ struct Baris<'a> {
 }
 
 impl Baris<'_> {
+    fn berisi(&self) -> bool {
+        self.sel.iter().any(|c| !matches!(c, Data::Empty) && !matches!(c, Data::String(s) if s.trim().is_empty()))
+    }
+    /// Angka ketat: kosong = Ok(None); teks bukan angka = Err.
+    fn angka_ketat(&self, judul: &str) -> Result<Option<f64>, String> {
+        match self.sel(judul) {
+            None | Some(Data::Empty) => Ok(None),
+            Some(Data::Int(i)) => Ok(Some(*i as f64)),
+            Some(Data::Float(f)) => Ok(Some(*f)),
+            Some(Data::String(t)) if t.trim().is_empty() => Ok(None),
+            Some(Data::String(t)) => t.trim().parse::<f64>().map(Some).map_err(|_| format!("{judul} bukan angka: {t:?}")),
+            Some(lain) => Err(format!("{judul} bukan angka: {lain:?}")),
+        }
+    }
     fn sel(&self, judul: &str) -> Option<&Data> {
         self.kolom.get(&normal(judul)).and_then(|&i| self.sel.get(i))
     }
@@ -92,6 +106,47 @@ impl Baris<'_> {
             _ => None,
         }
     }
+}
+
+/// Sensor nomor HP (08…/62…/+62…) dan nomor rekening (didahului "rek") di teks bebas.
+/// Tanggal seperti 2026-12-01 dibiarkan. Mengembalikan (teks, ada_yang_disensor).
+pub fn sensor(t: &str) -> (String, bool) {
+    let ch: Vec<char> = t.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    let mut kena = false;
+    while i < ch.len() {
+        let mulai_angka = ch[i].is_ascii_digit() || (ch[i] == '+' && ch.get(i + 1).is_some_and(|c| c.is_ascii_digit()));
+        if mulai_angka && (i == 0 || !ch[i - 1].is_ascii_alphanumeric()) {
+            let mut j = i;
+            let mut digit = String::new();
+            while j < ch.len() && (ch[j].is_ascii_digit() || matches!(ch[j], '-' | ' ' | '.' | '+')) {
+                if ch[j].is_ascii_digit() {
+                    digit.push(ch[j]);
+                }
+                j += 1;
+            }
+            while j > i && !ch[j - 1].is_ascii_digit() {
+                j -= 1;
+            }
+            let potongan: String = ch[i..j].iter().collect();
+            let sebelum: String = ch[..i].iter().collect::<String>().to_lowercase();
+            let konteks_rek = sebelum.trim_end().rsplit(|c: char| c.is_whitespace()).take(3).any(|w| w.starts_with("rek"));
+            let hp = (digit.starts_with("08") || digit.starts_with("628")) && (10..=14).contains(&digit.len());
+            let tanggal = potongan.len() == 10 && potongan.chars().nth(4) == Some('-') && potongan.chars().nth(7) == Some('-');
+            if !tanggal && (hp || (konteks_rek && digit.len() >= 6)) {
+                out.push_str("[disensor]");
+                kena = true;
+            } else {
+                out.push_str(&potongan);
+            }
+            i = j.max(i + 1);
+            continue;
+        }
+        out.push(ch[i]);
+        i += 1;
+    }
+    (out, kena)
 }
 
 fn serial_ke_tanggal(f: f64) -> Option<NaiveDate> {
@@ -174,18 +229,66 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
     run.tambah("sheet Toko", "semua baris berkode", &format!("{n_toko} toko"), Verdict::Pass);
 
     let mut n_obj = 0;
-    for b in objek.baris() {
-        let Some(id) = b.teks("ID Objek") else { continue };
-        if let Err(e) = id.parse::<ObjekId>() {
-            run.tambah(&format!("objek {id}"), "ID KodeToko-Jenis", &e.0, Verdict::Fail);
+    for (i, b) in objek.baris().enumerate() {
+        let Some(id) = b.teks("ID Objek") else {
+            if b.berisi() {
+                run.tambah(&format!("Objek baris {}", i + 2), "ID Objek terisi", "baris berisi tanpa ID Objek", Verdict::Fail);
+            }
+            continue;
+        };
+        let nama = format!("objek {id}");
+        let oid = match id.parse::<ObjekId>() {
+            Ok(o) => o,
+            Err(e) => {
+                run.tambah(&nama, "ID KodeToko-Jenis", &e.0, Verdict::Fail);
+                continue;
+            }
+        };
+        let kode_toko = b.teks("Kode Toko").unwrap_or_default();
+        if oid.toko != kode_toko {
+            run.tambah(&nama, "kode toko di ID = Kode Toko", &format!("ID menyebut {} tetapi Kode Toko {kode_toko}", oid.toko), Verdict::Fail);
             continue;
         }
-        let kode_toko = b.teks("Kode Toko").unwrap_or_default();
+        let jenis_teks = b.teks("Kode Jenis").unwrap_or_default();
+        match jenis_teks.parse::<Jenis>() {
+            Ok(j) if j == oid.jenis => {}
+            Ok(j) => {
+                run.tambah(&nama, "jenis di ID = Kode Jenis", &format!("ID {} tetapi Kode Jenis {j}", oid.jenis), Verdict::Fail);
+                continue;
+            }
+            Err(e) => {
+                run.tambah(&nama, "Kode Jenis dikenal", &e.0, Verdict::Fail);
+                continue;
+            }
+        }
         let ada = tx.query_row("SELECT 1 FROM toko WHERE kode=?1", [&kode_toko], |_| Ok(())).optional()?.is_some();
         if !ada {
-            run.tambah(&format!("objek {id}"), "toko terdaftar", &format!("toko {kode_toko} tidak ada"), Verdict::Fail);
+            run.tambah(&nama, "toko terdaftar", &format!("toko {kode_toko} tidak ada"), Verdict::Fail);
             continue;
         }
+        let mut ukuran = [None, None, None];
+        let mut salah = None;
+        for (k, judul) in ["Lebar (cm)", "Tinggi (cm)", "Muka"].iter().enumerate() {
+            match b.angka_ketat(judul) {
+                Ok(Some(f)) if f <= 0.0 => salah = Some(format!("{judul} harus > 0: {f}")),
+                Ok(Some(f)) if k == 2 && f.fract() != 0.0 => salah = Some(format!("Muka harus bilangan bulat: {f}")),
+                Ok(Some(f)) if (f - f.round()).abs() > 0.01 => salah = Some(format!("{judul} bukan cm bulat: {f}")),
+                Ok(Some(f)) => ukuran[k] = Some(f.round() as i64),
+                Ok(None) => {}
+                Err(e) => salah = Some(e),
+            }
+        }
+        if let Some(e) = salah {
+            run.tambah(&nama, "ukuran angka positif", &e, Verdict::Fail);
+            continue;
+        }
+        let (catatan, disensor) = match b.teks("Catatan") {
+            Some(c) => {
+                let (t, k) = sensor(&c);
+                (Some(t), k)
+            }
+            None => (None, false),
+        };
         tx.execute(
             "INSERT INTO objek(id,toko,jenis,lebar_cm,tinggi_cm,muka,teks_sumber,ukuran_nota,masa_awal,masa_akhir,status,tgl_tutup,no_surat_tutup,catatan)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)
@@ -196,10 +299,10 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             params![
                 id,
                 kode_toko,
-                b.teks("Kode Jenis"),
-                b.bulat("Lebar (cm)"),
-                b.bulat("Tinggi (cm)"),
-                b.bulat("Muka"),
+                oid.jenis.to_string(),
+                ukuran[0],
+                ukuran[1],
+                ukuran[2],
                 b.teks("Jenis Reklame (teks sumber)"),
                 b.teks("Ukuran di Nota Bapenda"),
                 b.tanggal("Masa Berlaku Awal").map(|t| t.to_string()),
@@ -207,56 +310,81 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
                 b.teks("Status Objek"),
                 b.tanggal("Tgl Penutupan").map(|t| t.to_string()),
                 b.teks("No. Surat Penutupan"),
-                b.teks("Catatan"),
+                catatan,
             ],
         )?;
+        if ukuran[0].is_none() || ukuran[1].is_none() {
+            run.tambah(&nama, "ukuran lengkap", "tersimpan tanpa ukuran", Verdict::Conditional("ukuran perlu diukur".into()));
+        }
+        if disensor {
+            run.tambah(&nama, "catatan tanpa nomor pribadi", "nomor HP/rekening disensor dari catatan", Verdict::Conditional("periksa catatan asli".into()));
+        }
         n_obj += 1;
     }
-    run.tambah("sheet Objek", "objek dengan toko terdaftar", &format!("{n_obj} objek"), Verdict::Pass);
+    run.tambah("sheet Objek", "objek valid dengan toko terdaftar", &format!("{n_obj} objek"), Verdict::Pass);
 
     let mut n_foto = 0;
-    for b in foto.baris() {
-        let (Some(id), Some(file)) = (b.teks("ID Objek"), b.teks("Nama File")) else { continue };
+    for (i, b) in foto.baris().enumerate() {
+        let (Some(id), Some(file)) = (b.teks("ID Objek"), b.teks("Nama File")) else {
+            if b.berisi() {
+                run.tambah(&format!("Foto baris {}", i + 2), "ID Objek dan Nama File terisi", "baris berisi tanpa kunci", Verdict::Fail);
+            }
+            continue;
+        };
         let ada = tx.query_row("SELECT 1 FROM objek WHERE id=?1", [&id], |_| Ok(())).optional()?.is_some();
         if !ada {
             run.tambah(&format!("foto {file}"), "objek terdaftar", &format!("objek {id} tidak ada"), Verdict::Fail);
             continue;
         }
+        let kondisi = b.teks("Kondisi / Catatan").map(|c| sensor(&c).0);
         tx.execute(
             "INSERT INTO foto(objek,nama_file,tanggal,sumber,kondisi,status) VALUES(?1,?2,?3,?4,?5,?6)
              ON CONFLICT(objek,nama_file) DO UPDATE SET tanggal=excluded.tanggal, sumber=excluded.sumber,
                kondisi=excluded.kondisi, status=excluded.status",
-            params![id, file, b.teks("Tanggal Foto"), b.teks("Sumber"), b.teks("Kondisi / Catatan"), b.teks("Status Foto")],
+            params![id, file, b.teks("Tanggal Foto"), b.teks("Sumber"), kondisi, b.teks("Status Foto")],
         )?;
         n_foto += 1;
     }
     run.tambah("sheet Foto", "foto dengan objek terdaftar", &format!("{n_foto} foto"), Verdict::Pass);
 
     let mut n_sik = 0;
-    for b in siklus.baris() {
-        let Some(sid) = b.teks("ID Siklus") else { continue };
+    for (i, b) in siklus.baris().enumerate() {
+        let Some(sid) = b.teks("ID Siklus") else {
+            if b.berisi() {
+                run.tambah(&format!("Siklus baris {}", i + 2), "ID Siklus terisi", "baris berisi tanpa ID Siklus", Verdict::Fail);
+            }
+            continue;
+        };
+        let nama = format!("siklus {sid}");
         let oid = b.teks("ID Objek").unwrap_or_default();
         let jenis_teks = b.teks("Jenis Pengurusan").unwrap_or_default();
         let status_teks = b.teks("Status Siklus").unwrap_or_default();
         let Ok(jenis) = jenis_teks.parse::<JenisPengurusan>() else {
-            run.tambah(&format!("siklus {sid}"), "satu jenis pengurusan", &format!("jenis {jenis_teks:?} tidak dikenal/kombinasi"), Verdict::Blocked);
+            run.tambah(&nama, "satu jenis pengurusan", &format!("jenis {jenis_teks:?} tidak dikenal/kombinasi"), Verdict::Blocked);
             continue;
         };
-        let gerbang = Gerbang::dari_label(&status_teks);
+        // Status Siklus berisi gerbang ATAU status samping; untuk status samping, gerbang dari kolom "Gerbang".
         let samping = StatusSamping::dari_label(&status_teks);
-        if gerbang.is_none() && samping.is_none() {
-            run.tambah(&format!("siklus {sid}"), "status gerbang dikenal", &format!("status {status_teks:?} tidak dikenal"), Verdict::Blocked);
+        let diminta = if samping.is_some() {
+            b.teks("Gerbang").and_then(|g| Gerbang::dari_label(&g))
+        } else {
+            Gerbang::dari_label(&status_teks)
+        };
+        if diminta.is_none() && samping.is_none() {
+            run.tambah(&nama, "status gerbang dikenal", &format!("status {status_teks:?} tidak dikenal"), Verdict::Blocked);
             continue;
         }
         let ada = tx.query_row("SELECT 1 FROM objek WHERE id=?1", [&oid], |_| Ok(())).optional()?.is_some();
         if !ada {
-            run.tambah(&format!("siklus {sid}"), "objek terdaftar", &format!("objek {oid} tidak ada"), Verdict::Blocked);
+            run.tambah(&nama, "objek terdaftar", &format!("objek {oid} tidak ada"), Verdict::Blocked);
             continue;
         }
         tx.execute(
-            "INSERT INTO pengurusan(id,objek,periode,jenis,tgl_spk_diterima,status_samping,catatan) VALUES(?1,?2,?3,?4,?5,?6,?7)
+            "INSERT INTO pengurusan(id,objek,periode,jenis,tgl_spk_diterima,status_samping,catatan,no_surat,no_reg_nota,no_skpd,kode_billing)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
              ON CONFLICT(id) DO UPDATE SET objek=excluded.objek, periode=excluded.periode, jenis=excluded.jenis,
-               tgl_spk_diterima=excluded.tgl_spk_diterima, status_samping=excluded.status_samping, catatan=excluded.catatan",
+               tgl_spk_diterima=excluded.tgl_spk_diterima, status_samping=excluded.status_samping, catatan=excluded.catatan,
+               no_surat=excluded.no_surat, no_reg_nota=excluded.no_reg_nota, no_skpd=excluded.no_skpd, kode_billing=excluded.kode_billing",
             params![
                 sid,
                 oid,
@@ -264,23 +392,83 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
                 jenis.to_string(),
                 b.tanggal("Tgl SPK Diterima").map(|t| t.to_string()),
                 samping.map(|s| format!("{s:?}")),
-                b.teks("Catatan"),
+                b.teks("Catatan").map(|c| sensor(&c).0),
+                b.teks("No. / File Surat Permohonan"),
+                b.teks("No. REG Nota"),
+                b.teks("No. SKPD"),
+                b.teks("Kode Billing"),
             ],
         )?;
-        // Keadaan lama direkam sekali sebagai sumber 'impor' (tidak melewati aturan naik-satu).
-        if let Some(g) = gerbang {
-            let sudah = tx
-                .query_row("SELECT 1 FROM gerbang_log WHERE pengurusan=?1 LIMIT 1", [&sid], |_| Ok(()))
-                .optional()?
-                .is_some();
-            if !sudah {
+        n_sik += 1;
+        let Some(diminta) = diminta else { continue };
+
+        // Bukti per gerbang dari kolom xlsx. Impor hanya merekam keadaan lama sampai gerbang yang berbukti, maksimal T5.
+        let surat = b.teks("No. / File Surat Permohonan");
+        let reg = b.teks("No. REG Nota");
+        let skpd = b.teks("No. SKPD");
+        let billing = b.teks("Kode Billing");
+        let bukti_untuk = |g: Gerbang| -> Option<(String, String)> {
+            match g {
+                Gerbang::T0 | Gerbang::T1 | Gerbang::T2 => Some((String::new(), String::new())),
+                Gerbang::T3 => surat.clone().map(|n| ("surat".to_string(), n)),
+                Gerbang::T4 => reg.clone().map(|n| ("nota".to_string(), n)),
+                Gerbang::T5 => match (&skpd, &billing) {
+                    (Some(s), Some(k)) => Some(("skpd+billing".to_string(), format!("{s} | {k}"))),
+                    _ => None,
+                },
+                _ => None,
+            }
+        };
+        let mut dicapai = None;
+        let mut alasan = String::new();
+        for idx in 0..=diminta.indeks() {
+            let g = Gerbang::dari_indeks(idx).expect("indeks valid");
+            if g >= Gerbang::T6 {
+                alasan = format!("{} butuh bukti bayar dan persetujuan Managing Partner; naikkan lewat `atax siklus naik`", g.label());
+                break;
+            }
+            // T3 boleh dilewati tanpa nomor surat bila gerbang lebih tinggi berbukti dokumen Bapenda
+            match bukti_untuk(g) {
+                Some(_) => dicapai = Some(g),
+                None if g == Gerbang::T3 && reg.is_some() => dicapai = Some(g),
+                None => {
+                    alasan = format!("bukti untuk {} tidak ada di xlsx", g.label());
+                    break;
+                }
+            }
+        }
+        let Some(dicapai) = dicapai else { continue };
+        if dicapai < diminta {
+            run.tambah(&nama, diminta.label(), &format!("dicatat sampai {} — {alasan}", dicapai.label()), Verdict::Blocked);
+        }
+        let sekarang: Option<Gerbang> = tx
+            .query_row("SELECT ke FROM gerbang_log WHERE pengurusan=?1 ORDER BY id DESC LIMIT 1", [&sid], |r| r.get::<_, String>(0))
+            .optional()?
+            .and_then(|k| Gerbang::dari_label(&k));
+        match sekarang {
+            Some(g) if g == dicapai => {}
+            Some(g) => run.tambah(
+                &nama,
+                g.label(),
+                &format!("status xlsx ({}) berbeda dengan database ({}); tidak diubah — gunakan `atax siklus naik`", dicapai.label(), g.label()),
+                Verdict::Blocked,
+            ),
+            None => {
+                let (bj, bn) = bukti_untuk(dicapai).filter(|(j, _)| !j.is_empty()).unzip();
+                for (jenis_b, no) in [("surat", &surat), ("nota", &reg), ("skpd", &skpd), ("billing", &billing)] {
+                    if let Some(n) = no {
+                        tx.execute(
+                            "INSERT INTO bukti(id,jenis,nomor) VALUES(?1,?2,?3) ON CONFLICT(id) DO NOTHING",
+                            params![format!("{jenis_b}:{n}"), jenis_b, n],
+                        )?;
+                    }
+                }
                 tx.execute(
-                    "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,sumber) VALUES(?1,NULL,?2,?3,'impor')",
-                    params![sid, format!("{g:?}"), sekarang_wita().to_rfc3339()],
+                    "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,NULL,?2,?3,?4,?5,'impor')",
+                    params![sid, format!("{dicapai:?}"), sekarang_wita().to_rfc3339(), bj, bn],
                 )?;
             }
         }
-        n_sik += 1;
     }
     run.tambah("sheet Siklus", "siklus dengan jenis dan status dikenal", &format!("{n_sik} siklus"), Verdict::Pass);
     tx.commit()?;
