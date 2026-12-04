@@ -61,6 +61,7 @@ impl Db {
             )
             .optional()?
             .and_then(|k| Gerbang::dari_label(&k));
+        let setuju = setuju.filter(|_| ke >= Gerbang::T6);
         periksa_transisi(dari, ke, bukti, setuju, sekarang_wita().date_naive())?;
         // Bukti hanya dicatat untuk gerbang yang mewajibkannya; kunci memakai bentuk baku (jenis huruf kecil, nomor huruf besar).
         let bukti: Option<BuktiRef> = bukti.filter(|_| !ke.jenis_bukti().is_empty()).map(|b| BuktiRef {
@@ -80,8 +81,8 @@ impl Db {
                         b.jenis, b.nomor
                     )))
                 }
-                (Some(None), Some(h_baru)) => {
-                    tx.execute("UPDATE bukti SET file_sha256=?1 WHERE id=?2", params![h_baru, kunci])?;
+                (Some(None), Some(_)) => {
+                    return Err(DataError::Format("bukti tercatat tanpa berkas; hash tidak dapat ditambahkan kemudian".into()));
                 }
                 (None, _) => {
                     tx.execute(
