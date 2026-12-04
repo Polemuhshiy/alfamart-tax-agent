@@ -10,7 +10,10 @@ Untuk agen berikutnya (GPT/Codex, Hermes, Claude). Baca `AGENTS.md` dulu.
 - **Audit independen:** 9 putaran. Putaran 1–8 FAIL (semua temuan diperbaiki dengan tes dulu). Putaran 9 = **CONDITIONAL** — tugas perbaikan ada di `docs/tugas/2026-12-04-audit9-tanggal-dan-sisa.md` (TERBUKA).
 - **Register keputusan:** `docs/register-keputusan.md` (K-001…K-007, L-001, L-002).
 
-## Antrian berikutnya (urut)
+## Antrian berikutnya
+Ikuti **docs/RENCANA-PRODUKSI.md** (T-01 … T-11) dan **docs/otomasi/desain.md**. Daftar di bawah adalah ringkasan lama.
+
+## Antrian lama (urut)
 0. Peran: Managing Partner + Claude mengarahkan dan menganalisis laporan; GPT/Codex dan Hermes mengerjakan dan mengaudit bergantian (K-008).
 1. Tugas audit-9 (di `docs/tugas/`) → lalu audit ulang oleh host yang TIDAK mengerjakannya. Bila PASS/CONDITIONAL tanpa temuan sedang → tahap 1 selesai.
 1b. Ganti nama produk menjadi CDO Tax Agent — `docs/tugas/2026-12-04-ganti-nama-cdo-tax-agent.md`.

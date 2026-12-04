@@ -1,5 +1,5 @@
 # Kerangka kerja lintas host — CDO Tax Agent
-Status: DRAF (menunggu persetujuan Managing Partner) · Dasar: Tax.Core, CST, run contract Seeds, K-008
+Status: BERLAKU (K-009, 4 Des 2026 19:41 WITA) · Dasar: Tax.Core, CST, run contract Seeds, K-008
 
 ## 1. Peran
 | Peran | Siapa | Tugas | Tidak boleh |
