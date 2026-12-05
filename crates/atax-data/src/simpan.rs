@@ -71,6 +71,16 @@ impl Db {
         });
         let bukti = bukti.as_ref();
         if let Some(b) = bukti {
+            if let Some(h) = &b.berkas {
+                let dipakai: Option<String> = tx.query_row(
+                    "SELECT id FROM bukti WHERE file_sha256=?1 AND id<>?2 LIMIT 1",
+                    params![h, format!("{}:{}", b.jenis, b.nomor)],
+                    |r| r.get(0),
+                ).optional()?;
+                if dipakai.is_some() {
+                    return Err(DataError::Format("satu sha256 hanya boleh dipakai untuk satu gerbang per objek".into()));
+                }
+            }
             let kunci = format!("{}:{}", b.jenis, b.nomor);
             let lama: Option<Option<String>> =
                 tx.query_row("SELECT file_sha256 FROM bukti WHERE id=?1", [&kunci], |r| r.get(0)).optional()?;

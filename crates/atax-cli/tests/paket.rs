@@ -80,6 +80,13 @@ fn check(root: &Path, name: &str, status: &str) {
     );
 }
 #[test]
+fn k1_crlf_seed_ditolak() {
+    let t = fixture();
+    let p = t.path().join(CORE).join("example.md");
+    std::fs::write(&p, b"contoh\r\n").unwrap();
+    check(t.path(), "integritas", "FAIL");
+}
+#[test]
 fn k1_hash_dan_daftar() {
     let t = fixture();
     let r = t.path();
@@ -206,5 +213,26 @@ fn k6_lingkup_k014() {
     }
     check(t.path(), "privasi", "PASS");
     put(t.path(), "crates/contoh/src/inline.rs", &"1".repeat(10));
+    check(t.path(), "privasi", "FAIL");
+}
+
+
+#[test]
+fn k10_deret_digit_murni_tidak_dianggap_hash() {
+    let t = fixture();
+    put(t.path(), "docs/angka.md", &"7".repeat(40));
+    check(t.path(), "privasi", "FAIL");
+}
+#[test]
+fn k11_teks_non_utf8_di_luar_fixture_ditolak() {
+    let t = fixture();
+    let p = t.path().join("docs/biner.md");
+    fs::write(p, [0xff, 0x00, 0x01]).unwrap();
+    check(t.path(), "privasi", "FAIL");
+}
+#[test]
+fn k12_ekstensi_dokumen_terlarang_ditolak() {
+    let t = fixture();
+    put(t.path(), "docs/rahasia.docx", "bersih");
     check(t.path(), "privasi", "FAIL");
 }

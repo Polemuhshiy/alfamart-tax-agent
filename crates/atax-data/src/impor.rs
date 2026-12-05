@@ -156,7 +156,6 @@ pub fn kode_baku(k: &str) -> bool {
 
 /// Berkas bukti (≥T6) harus dokumen nyata: PDF, JPEG atau PNG, minimal 1 KB. Mengembalikan sha256.
 pub fn periksa_berkas(path: &Path) -> Result<String, DataError> {
-    // hanya file biasa (bukan pipa/perangkat), dibaca SEKALI; hash dihitung dari isi yang sama yang diperiksa
     let meta = std::fs::metadata(path)?;
     if !meta.is_file() {
         return Err(DataError::Format(format!("{} bukan file biasa", kutip(&path.display().to_string()))));
@@ -165,9 +164,45 @@ pub fn periksa_berkas(path: &Path) -> Result<String, DataError> {
     if isi.len() < 1024 {
         return Err(DataError::Format(format!("berkas {} terlalu kecil ({} byte)", kutip(&path.display().to_string()), isi.len())));
     }
-    let dikenal = isi.starts_with(b"%PDF") || isi.starts_with(&[0xFF, 0xD8, 0xFF]) || isi.starts_with(&[0x89, b'P', b'N', b'G']);
-    if !dikenal {
-        return Err(DataError::Format(format!("berkas {} bukan PDF/JPEG/PNG", kutip(&path.display().to_string()))));
+    let valid_pdf = if isi.starts_with(b"%PDF") {
+        let awal = &isi[..isi.len().min(1024)];
+        let akhir = &isi[isi.len().saturating_sub(1024)..];
+        akhir.windows(5).any(|w| w == b"%%EOF")
+            && (awal.windows(3).any(|w| w == b"obj")
+                || awal.windows(4).any(|w| w == b"xref")
+                || isi.windows(9).any(|w| w == b"startxref"))
+    } else { false };
+    let valid_png = if isi.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        isi.len() >= 24 && &isi[12..16] == b"IHDR"
+            && u32::from_be_bytes(isi[16..20].try_into().unwrap()) > 0
+            && u32::from_be_bytes(isi[20..24].try_into().unwrap()) > 0
+    } else { false };
+    let valid_jpeg = if isi.starts_with(&[0xff, 0xd8, 0xff]) {
+        let mut i = 2usize;
+        let mut found = false;
+        while i + 9 < isi.len() {
+            if isi[i] != 0xff { i += 1; continue; }
+            while i < isi.len() && isi[i] == 0xff { i += 1; }
+            if i >= isi.len() { break; }
+            let marker = isi[i]; i += 1;
+            if marker == 0xd9 || marker == 0xda { break; }
+            if marker == 0x01 || (0xd0..=0xd7).contains(&marker) { continue; }
+            if i + 2 > isi.len() { break; }
+            let len = u16::from_be_bytes([isi[i], isi[i + 1]]) as usize;
+            if len < 2 || i + len > isi.len() { break; }
+            let sof = matches!(marker, 0xc0..=0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf);
+            if sof && len >= 7 {
+                let h = u16::from_be_bytes([isi[i + 3], isi[i + 4]]);
+                let w = u16::from_be_bytes([isi[i + 5], isi[i + 6]]);
+                found = w > 0 && h > 0;
+                break;
+            }
+            i += len;
+        }
+        found
+    } else { false };
+    if !(valid_pdf || valid_png || valid_jpeg) {
+        return Err(DataError::Format(format!("berkas {} bukan PDF/JPEG/PNG valid", kutip(&path.display().to_string()))));
     }
     use sha2::{Digest, Sha256};
     Ok(Sha256::digest(&isi).iter().map(|b| format!("{b:02x}")).collect())
@@ -738,7 +773,7 @@ pub fn impor_base(db: &mut Db, path: &Path, klien: &str) -> Result<RunRecord, Da
             let (bj, bn) = if bj.is_none() && dc == Gerbang::T3 { (Some("nota".to_string()), reg.clone()) } else { (bj, bn) };
             let bn = bn.map(|n| n.trim().to_uppercase());
             tx.execute(
-                "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,NULL,?2,?3,?4,?5,'impor')",
+                "INSERT INTO gerbang_log(pengurusan,dari,ke,waktu,bukti_jenis,bukti_nomor,sumber) VALUES(?1,'T0',?2,?3,?4,?5,'impor')",
                 params![sid, format!("{dc:?}"), sekarang_wita().to_rfc3339(), bj, bn],
             )?;
         }

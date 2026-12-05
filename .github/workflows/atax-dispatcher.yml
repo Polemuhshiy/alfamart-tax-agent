@@ -1,0 +1,103 @@
+name: atax-dispatcher
+
+# T-01 — dispatcher sinyal lintas host.
+# Dispatcher TIDAK merge, TIDAK menulis kode, TIDAK memakai secret selain GITHUB_TOKEN.
+# Logika keputusan ada di .github/atax/dispatcher.py (fungsi murni, diuji tanpa GitHub).
+
+on:
+  issues:
+    types: [labeled, unlabeled]
+  schedule:
+    # Pemeriksaan fallback "perlu:ketuk-codex" dan kuota harian.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+  contents: read
+
+concurrency:
+  group: atax-dispatcher
+  cancel-in-progress: false
+
+jobs:
+  jalankan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ambil repo (baca saja)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Uji logika dispatcher
+        run: python .github/atax/test_dispatcher.py
+
+      - name: Hitung tindakan
+        id: putuskan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NOMOR: ${{ github.event.issue.number }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+          AKTOR: ${{ github.event.sender.login }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+          sys.path.insert(0, ".github/atax")
+          import dispatcher as d
+
+          repo = os.environ["REPO"]
+          nomor = os.environ.get("ISSUE_NOMOR") or "0"
+          labels = [x for x in (os.environ.get("ISSUE_LABELS") or "").split(",") if x]
+          aktor = os.environ.get("AKTOR") or ""
+
+          def gh(*args):
+              p = subprocess.run(["gh", *args], capture_output=True, text=True)
+              return p.stdout.strip() if p.returncode == 0 else ""
+
+          # Aktor: Managing Partner = pemilik repo. Dispatcher = github-actions.
+          pemilik = gh("api", f"repos/{repo}", "--jq", ".owner.login")
+          if aktor == "github-actions[bot]":
+              aktor_peran = "dispatcher"
+          elif aktor == pemilik:
+              aktor_peran = "managing-partner"
+          else:
+              aktor_peran = aktor or "tidak-dikenal"
+
+          # atax:stop di Issue kontrol
+          stop = bool(gh("issue", "list", "-R", repo, "--label", "atax:stop",
+                         "--state", "open", "--json", "number", "--jq", "length"))
+
+          # Putaran audit = jumlah label atax:dikembalikan yang pernah terpasang
+          putaran = int(gh("api", f"repos/{repo}/issues/{nomor}/timeline",
+                           "--jq", '[.[]|select(.event=="labeled")|select(.label.name=="atax:dikembalikan")]|length') or 0)
+
+          # Kuota harian dari variabel repo
+          kuota = int(gh("api", f"repos/{repo}/actions/variables/ATAX_KUOTA_HARIAN",
+                         "--jq", ".value") or 6)
+
+          k = d.Keadaan(
+              nomor_issue=int(nomor or 0),
+              label=labels,
+              aktor_label=aktor_peran,
+              stop_aktif=stop,
+              putaran_audit=putaran,
+              kuota_harian=kuota,
+          )
+          hasil = d.putuskan(k)
+          print(json.dumps(hasil, ensure_ascii=False))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("tindakan=" + hasil["tindakan"] + "\n")
+              f.write("hasil=" + json.dumps(hasil, ensure_ascii=False).replace("\n", " ") + "\n")
+          PY
+
+      - name: Terapkan tindakan
+        if: steps.putuskan.outputs.tindakan != 'tidak_ada'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NOMOR: ${{ github.event.issue.number }}
+          HASIL: ${{ steps.putuskan.outputs.hasil }}
+        run: python .github/atax/terapkan.py

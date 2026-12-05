@@ -99,13 +99,14 @@ impl FromStr for Verdict {
     fn from_str(s: &str) -> Result<Self, ParseError> {
         let t = s.trim();
         let up = t.to_ascii_uppercase();
+        let alasan_valid = |x: &str| x.chars().filter(|c| c.is_alphanumeric()).count() >= 3;
         Ok(match up.as_str() {
             "PASS" => Verdict::Pass,
             "FAIL" => Verdict::Fail,
             "BLOCKED" => Verdict::Blocked,
             "NOT RUN" | "NOT_RUN" | "NOTRUN" => Verdict::NotRun,
-            _ if up.starts_with("CONDITIONAL:") && !t[12..].trim().is_empty() => Verdict::Conditional(t[12..].trim().to_string()),
-            _ if up.starts_with("N/A:") && !t[4..].trim().is_empty() => Verdict::NA(t[4..].trim().to_string()),
+            _ if up.starts_with("CONDITIONAL:") && alasan_valid(&t[12..]) => Verdict::Conditional(t[12..].trim().to_string()),
+            _ if up.starts_with("N/A:") && alasan_valid(&t[4..]) => Verdict::NA(t[4..].trim().to_string()),
             _ => return Err(ParseError(format!("verdict tidak dikenal: {} (CONDITIONAL dan N/A wajib alasan)", crate::kutip(t)))),
         })
     }

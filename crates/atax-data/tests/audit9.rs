@@ -1,6 +1,8 @@
 mod common;
 use atax_core::{BuktiRef, Gerbang, Persetujuan, Verdict};
-use atax_data::{ekspor_xlsx, impor_base, Db};
+use atax_data::{impor_base, DataError, Db};
+#[cfg(unix)]
+use atax_data::ekspor_xlsx;
 use common::db_baru;
 use std::path::Path;
 
@@ -67,7 +69,6 @@ fn ekspor_menolak_symlink_rusak() {
     assert!(ekspor_xlsx(&db, &link).is_err());
     assert!(!target.exists());
 }
-
 
 #[test]
 fn k2_sha256_hanya_satu_gerbang_dengan_persetujuan() {

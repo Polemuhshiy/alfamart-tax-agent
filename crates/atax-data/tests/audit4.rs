@@ -89,8 +89,9 @@ fn berkas_bukti_harus_dokumen_nyata() {
     std::fs::write(&teks, vec![b'a'; 4096]).unwrap();
     assert!(periksa_berkas(&teks).is_err());
     let pdf = d.path().join("asli.pdf");
-    let mut isi = b"%PDF-1.7\n".to_vec();
-    isi.extend(vec![b'0'; 2048]);
+    let mut isi = b"%PDF-1.7\n1 0 obj\nxref\n".to_vec();
+    isi.resize(2048, b'0');
+    isi.extend_from_slice(b"%%EOF");
     std::fs::write(&pdf, &isi).unwrap();
     assert_eq!(periksa_berkas(&pdf).unwrap().len(), 64);
 }
