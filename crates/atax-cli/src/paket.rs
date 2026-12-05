@@ -24,7 +24,12 @@ fn daftar(root: &Path, rel: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
         let p = rel.join(e.file_name());
         let ty = e.file_type()?;
         if ty.is_dir() {
-            if p != Path::new(".git") && p != Path::new("target") {
+            // Folder yang tidak pernah bagian dari paket: VCS, artefak build,
+            // dan bytecode Python (dibuat ulang setiap dispatcher diuji).
+            let abaikan = p == Path::new(".git") || p == Path::new("target");
+            let nama = e.file_name();
+            let bytecode = nama == "__pycache__";
+            if !abaikan && !bytecode {
                 daftar(root, &p, out)?;
             }
         } else {
