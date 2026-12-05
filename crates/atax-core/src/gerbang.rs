@@ -136,7 +136,8 @@ pub fn nomor_bukti_sah(nomor: &str) -> bool {
     let phone = |s: &str| {
         let rest = s.strip_prefix("08")
             .or_else(|| s.strip_prefix("628"))
-            .or_else(|| s.strip_prefix("+628"));
+            .or_else(|| s.strip_prefix("+628"))
+            .or_else(|| s.strip_prefix("00628"));
         rest.is_some_and(|r| (7..=12).contains(&r.len()) && r.chars().all(|c| c.is_ascii_digit()))
     };
     if phone(&compact) {
