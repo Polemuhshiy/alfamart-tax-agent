@@ -1,2 +1,6 @@
 target/
 *.db
+
+# Python bytecode (dispatcher T-01)
+__pycache__/
+*.pyc
