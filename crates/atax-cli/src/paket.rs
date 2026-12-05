@@ -11,7 +11,6 @@ use std::{
     process::ExitCode,
 };
 
-const CORE: &str = "alfamart-tax-agent/references/seeds-core";
 const SKILL: &str = "alfamart-tax-agent/SKILL.md";
 type Hasil = Result<Vec<String>, String>;
 type Nama = BTreeSet<String>;
@@ -25,7 +24,12 @@ fn daftar(root: &Path, rel: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
         let p = rel.join(e.file_name());
         let ty = e.file_type()?;
         if ty.is_dir() {
-            if p != Path::new(".git") && p != Path::new("target") {
+            // Folder yang tidak pernah bagian dari paket: VCS, artefak build,
+            // dan bytecode Python (dibuat ulang setiap dispatcher diuji).
+            let abaikan = p == Path::new(".git") || p == Path::new("target");
+            let nama = e.file_name();
+            let bytecode = nama == "__pycache__";
+            if !abaikan && !bytecode {
                 daftar(root, &p, out)?;
             }
         } else {
@@ -86,13 +90,11 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
     if expected.is_empty() {
         return Err("manifest hash kosong".into());
     }
-    for p in files.iter().filter(|p| p.starts_with(CORE)) {
-        let n = p
-            .strip_prefix(CORE)
-            .unwrap()
-            .to_string_lossy()
-            .replace('\\', "/");
-        let h = expected.remove(n.as_str());
+    for p in files {
+        let normalized = p.to_string_lossy().replace('\\', "/");
+        let normalized = normalized.trim_start_matches("./");
+        let Some(n) = normalized.strip_prefix("alfamart-tax-agent/references/seeds-core/") else { continue; };
+        let h = expected.remove(n);
         if h.is_none()
             || root
                 .join(p)
@@ -101,7 +103,7 @@ fn integritas(root: &Path, files: &[PathBuf]) -> Hasil {
                 .unwrap_or(true)
             || sha256_file(&root.join(p)).ok().as_deref() != h
         {
-            errs.push(n);
+            errs.push(n.to_string());
         }
     }
     errs.extend(expected.keys().map(|s| s.to_string()));
@@ -197,13 +199,12 @@ fn tautan(root: &Path, files: &[PathBuf]) -> Hasil {
             let path = percent_encoding::percent_decode_str(url)
                 .decode_utf8()
                 .map_err(|_| "tautan tidak valid")?;
-            if path.to_lowercase().ends_with(".md")
-                && !root
-                    .join(p.parent().unwrap())
-                    .join(path.as_ref())
-                    .canonicalize()
-                    .is_ok_and(|t| t.starts_with(root) && t.is_file())
-            {
+            let target = root.join(p.parent().unwrap()).join(path.as_ref()).canonicalize();
+            let inside = target.as_ref().is_ok_and(|t| {
+                let clean = |x: &Path| PathBuf::from(x.to_string_lossy().trim_start_matches(r"\\?\\"));
+                clean(t).starts_with(clean(root)) && t.is_file()
+            });
+            if path.to_lowercase().ends_with(".md") && !inside {
                 errs.push(p.display().to_string());
             }
         }
@@ -275,8 +276,8 @@ fn teks(bytes: &[u8]) -> Result<Option<String>, String> {
             .map_err(|_| "UTF-16 rusak".into());
     }
     match std::str::from_utf8(bytes) {
+        Ok(s) if s.contains('\0') => Err("teks mengandung NUL".into()),
         Ok(s) => Ok(Some(s.to_owned())),
-        Err(_) if bytes.contains(&0) => Ok(None),
         Err(_) => Err("encoding teks tidak didukung".into()),
     }
 }
@@ -292,7 +293,7 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
             .and_then(|v| v.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        if ["xlsx", "xls", "pdf", "jpg", "png", "db"].contains(&ext.as_str()) {
+        if ["xlsx", "xls", "pdf", "jpg", "png", "db", "docx", "doc", "xlsm", "pptx", "csv", "zip", "rar", "7z"].contains(&ext.as_str()) {
             if !parts[..parts.len() - 1]
                 .windows(2)
                 .any(|v| v == ["tests", "fixtures"])
@@ -301,10 +302,10 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
             }
             continue;
         }
-        if p.starts_with(CORE)
+        if name.starts_with("alfamart-tax-agent/references/seeds-core/")
             || name == "Cargo.lock"
-            || p.starts_with("tests")
-            || (p.starts_with("crates") && parts[..parts.len() - 1].contains(&"tests"))
+            || name.starts_with("tests/")
+            || (name.starts_with("crates/") && parts[..parts.len() - 1].contains(&"tests"))
         {
             continue;
         }
@@ -313,7 +314,7 @@ fn privasi(root: &Path, files: &[PathBuf]) -> Hasil {
         for (i, line) in body.lines().enumerate() {
             let filtered = token.replace_all(line, |c: &regex::Captures<'_>| {
                 let s = &c[0];
-                if s.len() >= 32 && s.bytes().all(|b| b.is_ascii_hexdigit()) {
+                if s.len() >= 32 && s.bytes().all(|b| b.is_ascii_hexdigit()) && s.bytes().any(|b| matches!(b, b'a'..=b'f' | b'A'..=b'F')) {
                     "HASH".to_string()
                 } else {
                     s.to_owned()
