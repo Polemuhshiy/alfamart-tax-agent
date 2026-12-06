@@ -1,0 +1,36 @@
+name: Rust CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Push beruntun membatalkan run lama agar tidak saling menimpa.
+  group: rust-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # Windows ~3 menit untuk perubahan kecil; batas ini mencegah build macet
+    # menggantung sampai batas 6 jam bawaan.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Di-pin ke commit SHA, bukan tag bergerak: repo ini bersandar pada hash
+      # sha256 di PROVENANCE.md, jadi toolchain pun harus bersidik.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: stable
+          components: clippy
+      - run: cargo test --workspace --no-fail-fast
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo run -p atax-cli -- periksa paket --root .

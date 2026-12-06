@@ -4,6 +4,7 @@ Dicatat oleh Head of Tax Operations sesuai Tax.Core. Akan diimpor ke database pa
 
 | ID | Tanggal (WITA) | Keputusan | Alternatif ditolak + countermodel | Verdict | Disetujui oleh |
 |---|---|---|---|---|---|
+| K-018 | 2026-12-04 21:50 | Koreksi T-13: (K4) koma tunggal ikut menggabung grup digit — ', ' (dua karakter) tetap memutus; nominal uang 'Rp' + opsional spasi + \\d{1,3}([.,]\\d{3})+(,\\d{2})? tidak dihitung; risiko sisa: nomor HP berpola uang dengan awalan Rp. (K5) objek Batal/Tertahan tetap membawa gerbang hasil impor dengan syarat bukti yang sama, log dari=T0 sumber=impor, tidak dapat dinaikkan lagi | Spesifikasi awal T-13 (koma memutus; Batal maksimal T0) — melemahkan sensor dan menghapus riwayat | PASS | Managing Partner |
 | K-017 | 2026-12-04 21:30 | PR #1 dan PR #3 di-merge oleh Codex atas perintah MP sebelum audit PR #3; Hermes mengaudit PR #3 pasca-merge, FAIL → revert | Tunggu audit Hermes | CONDITIONAL | Managing Partner |
 | K-001 | 2026-12-04 00:05 | Bangun dengan Rust, pendekatan B (inti + CLI, lalu server web) | Tanpa bangun: angka tak teruji; A: HP tak terjangkau; C: sinkronisasi melanggar satu catatan kanonik. Countermodel: server butuh host → tahap 7 BLOCKED | CONDITIONAL | Managing Partner |
 | K-002 | 2026-12-04 00:13 | Struktur: Air Karst → CDO → praktik pajak reklame; nama legal vendor hanya di dokumen legal | Struktur atas nama vendor: mengikat unit ke satu entitas legal | PASS | Managing Partner |

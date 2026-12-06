@@ -33,7 +33,7 @@ fn siap_db_t5() -> (tempfile::TempDir, PathBuf) {
 fn naik_tanpa_persetujuan_keluar_1() {
     let (d, p) = siap_db_t5();
     let f = d.path().join("bukti.pdf");
-    std::fs::write(&f, [b"%PDF-1.7\n".as_slice(), &[b'0'; 2048]].concat()).unwrap();
+    std::fs::write(&f, { let mut v = b"%PDF-1.7\n1 0 obj\nxref\n".to_vec(); v.resize(2048, b'0'); v.extend_from_slice(b"%%EOF"); v }).unwrap();
     let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap()]);
     assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("persetujuan"));
@@ -43,7 +43,7 @@ fn naik_tanpa_persetujuan_keluar_1() {
 fn naik_dengan_persetujuan_berhasil() {
     let (d, p) = siap_db_t5();
     let f = d.path().join("bukti.pdf");
-    std::fs::write(&f, [b"%PDF-1.7\n".as_slice(), &[b'0'; 2048]].concat()).unwrap();
+    std::fs::write(&f, { let mut v = b"%PDF-1.7\n1 0 obj\nxref\n".to_vec(); v.resize(2048, b'0'); v.extend_from_slice(b"%%EOF"); v }).unwrap();
     let o = atax(&p, &["siklus", "naik", "P1", "T6", "--bukti-jenis", "bukti_bayar", "--bukti-nomor", "TRF-20261204-0001", "--bukti-file", f.to_str().unwrap(),
         "--disetujui-oleh", "Managing Partner", "--tanggal", "2026-12-04"]);
     assert_eq!(o.status.code(), Some(0), "{}", out(&o));

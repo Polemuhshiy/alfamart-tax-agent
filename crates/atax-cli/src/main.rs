@@ -3,7 +3,7 @@
 //! Kode keluar: 0 = PASS/N/A/CONDITIONAL, 2 = BLOCKED/NOT RUN, 1 = FAIL.
 mod paket;
 use atax_core::*;
-use atax_data::{ekspor_xlsx, impor_base, periksa_berkas, Db};
+use atax_data::{ekspor_xlsx, impor_base, impor_spk, periksa_berkas, Db};
 use chrono::NaiveDate;
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -30,6 +30,9 @@ enum Perintah {
     /// Tax Data Analyst: data master
     #[command(subcommand)]
     Data(Data),
+    /// Engagement Intake Associate: SPK klien
+    #[command(subcommand)]
+    Spk(Spk),
     /// Gerbang siklus T0–T9
     #[command(subcommand)]
     Siklus(Siklus),
@@ -60,6 +63,17 @@ enum Data {
     Ekspor { xlsx: PathBuf },
     /// Jumlah baris per tabel dan per gerbang
     Ringkas,
+}
+
+#[derive(Subcommand)]
+enum Spk {
+    /// Impor SPK klien (xlsx per wilayah) menjadi pengurusan per objek
+    Impor {
+        xlsx: PathBuf,
+        /// Tahun pajak, mis. 2026
+        #[arg(long)]
+        tahun: i32,
+    },
 }
 
 #[derive(Subcommand)]
@@ -147,6 +161,9 @@ fn jalankan(cli: &Cli, db: &mut Db) -> RunRecord {
         }
         Perintah::Data(Data::Impor { xlsx, klien }) => {
             impor_base(db, xlsx, klien).unwrap_or_else(|e| gagal("Tax.Data", "impor", e.to_string()))
+        }
+        Perintah::Spk(Spk::Impor { xlsx, tahun }) => {
+            impor_spk(db, xlsx, *tahun).unwrap_or_else(|e| gagal("Tax.SPK", "impor spk", e.to_string()))
         }
         Perintah::Data(Data::Ekspor { xlsx }) => {
             ekspor_xlsx(db, xlsx).unwrap_or_else(|e| gagal("Tax.Data", "ekspor", e.to_string()))
