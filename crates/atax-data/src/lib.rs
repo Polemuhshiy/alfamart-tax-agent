@@ -2,11 +2,13 @@ pub mod skema;
 pub mod ekspor;
 pub mod impor;
 pub mod simpan;
+pub mod spk;
 
 pub use ekspor::ekspor_xlsx;
 pub use atax_core::{kutip, sensor};
 pub use impor::{impor_base, kode_baku, periksa_berkas};
 pub use simpan::Db;
+pub use spk::{impor_spk, status_dari_teks, status_dari_warna, BarisSpk, StatusSpk};
 
 #[derive(Debug, thiserror::Error)]
 pub enum DataError {
